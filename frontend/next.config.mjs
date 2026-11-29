@@ -99,6 +99,15 @@ const nextConfig = {
                 protocol: 'https',
             },
             {
+                // Each site's storage bucket, for example cdn.norulesrust.com/ticket-attachments.
+                protocol: 'https',
+                hostname: 'cdn.*',
+            },
+            {
+                protocol: 'https',
+                hostname: '*.r2.dev',
+            },
+            {
                 hostname: 'media.discordapp.net',
                 protocol: 'https',
             },

@@ -5,7 +5,7 @@ import { backendApi } from '@/lib/api';
 import { getAuthToken } from '@/lib/laravel-auth';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { CalendarDays, ExternalLink, Plus, X, XIcon, Trash2, RefreshCw, Clock, ChevronDown } from 'lucide-react';
+import { CalendarDays, ExternalLink, Plus, X, XIcon, Trash2, RefreshCw, Clock, ChevronDown, Pencil } from 'lucide-react';
 import { User, UserRole } from '@/types/user';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -31,6 +31,14 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 
 interface CopyableIconButtonProps {
     icon: React.ReactNode;
@@ -43,8 +51,44 @@ interface CopyableIconButtonProps {
 export default function UserHeader({ user }: { user: User }) {
     const [copiedField, setCopiedField] = useState<string | null>(null);
     const [banReason, setBanReason] = useState('');
+    const [discordDialogOpen, setDiscordDialogOpen] = useState(false);
+    const [discordIdDraft, setDiscordIdDraft] = useState('');
     const router = useRouter();
     const queryClient = useQueryClient();
+
+    const saveDiscordIdMutation = useMutation({
+        mutationFn: async (discordId: string) => {
+            const token = getAuthToken();
+            const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            const response = await fetch(backendApi(`admin/users/${user.id}`), {
+                method: 'PATCH',
+                credentials: 'include',
+                headers,
+                body: JSON.stringify({ discordId: discordId.trim() === '' ? null : discordId.trim() }),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error((data.error || data.message || 'Failed to update Discord ID') as string);
+            }
+            return data as { discordId?: string | null; inGuild?: boolean };
+        },
+        onSuccess: (data) => {
+            queryClient.invalidateQueries({ queryKey: ['user', user.id] });
+            setDiscordDialogOpen(false);
+            if (!data?.discordId) {
+                toast.success('Discord ID cleared');
+            } else if (data.inGuild) {
+                toast.success('Discord ID saved. They are in the server.');
+            } else {
+                toast.success('Discord ID saved');
+            }
+            router.refresh();
+        },
+        onError: (error) => {
+            toast.error(error instanceof Error ? error.message : 'Failed to update Discord ID');
+        },
+    });
 
     const refreshBoostMutation = useMutation({
         mutationFn: async () => {
@@ -421,6 +465,59 @@ export default function UserHeader({ user }: { user: User }) {
                                 onCopy={copyToClipboard}
                                 copiedField={copiedField}
                             />
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-full flex-col"
+                                onClick={() => {
+                                    setDiscordIdDraft(typeof user.discordId === 'string' ? user.discordId : '');
+                                    setDiscordDialogOpen(true);
+                                }}
+                            >
+                                <Pencil className="h-4 w-4" />
+                                {user.discordId ? 'Edit' : 'Set'}
+                            </Button>
+                            <Dialog open={discordDialogOpen} onOpenChange={setDiscordDialogOpen}>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>Discord ID</DialogTitle>
+                                        <DialogDescription>
+                                            Paste the numeric Discord user ID to link this account, or clear the field to unlink it. Developer Mode in Discord shows the ID under Copy User ID.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="discord-id">Discord ID</Label>
+                                        <Input
+                                            id="discord-id"
+                                            value={discordIdDraft}
+                                            onChange={(e) => setDiscordIdDraft(e.target.value)}
+                                            placeholder="247072684754731008"
+                                            inputMode="numeric"
+                                            autoComplete="off"
+                                        />
+                                    </div>
+                                    <DialogFooter>
+                                        {user.discordId ? (
+                                            <Button
+                                                type="button"
+                                                variant="destructive"
+                                                disabled={saveDiscordIdMutation.isPending}
+                                                onClick={() => saveDiscordIdMutation.mutate('')}
+                                            >
+                                                Clear
+                                            </Button>
+                                        ) : null}
+                                        <Button
+                                            type="button"
+                                            disabled={saveDiscordIdMutation.isPending}
+                                            onClick={() => saveDiscordIdMutation.mutate(discordIdDraft)}
+                                        >
+                                            {saveDiscordIdMutation.isPending ? 'Saving…' : 'Save'}
+                                        </Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
                             {user.discordId ? (
                                 <div className="">
                                     <div className="flex gap-2 items-center">

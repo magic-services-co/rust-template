@@ -16,7 +16,22 @@ frontend_rebuild_marker() {
 frontend_rebuild_mark_needed() {
   local root="$1"
   local reason="$2"
-  printf '%s\n' "$reason" > "$(frontend_rebuild_marker "$root")"
+  local current="" stamp="" marker stamp_mtime
+  marker="$(frontend_rebuild_marker "$root")"
+  if [[ -f "$root/frontend/.next/BUILD_ID" ]]; then
+    current="$(tr -d ' \n\r' < "$root/frontend/.next/BUILD_ID" || true)"
+  fi
+  if [[ -f "$root/.rust-template-frontend-build-id" ]]; then
+    stamp="$(tr -d ' \n\r' < "$root/.rust-template-frontend-build-id" || true)"
+  fi
+  if [[ -n "$current" && "$current" == "$stamp" && -n "${FRONTEND_REBUILD_ATTEMPT_STARTED:-}" ]]; then
+    stamp_mtime="$(stat -c %Y "$root/.rust-template-frontend-build-id" 2>/dev/null || echo 0)"
+    if [[ "$stamp_mtime" -gt "$FRONTEND_REBUILD_ATTEMPT_STARTED" ]]; then
+      rm -f "$marker"
+      return 0
+    fi
+  fi
+  printf '%s\nbuild:%s\n' "$reason" "$current" > "$marker"
 }
 
 frontend_rebuild_mark_done() {
@@ -28,8 +43,6 @@ frontend_meminfo_kb() {
   awk -v key="$key" '$1 == key { print $2; exit }' /proc/meminfo 2>/dev/null || true
 }
 
-# Sets CI and a heap limit that leaves room for the site that is still running.
-# Returns 1 when starting a build would risk the kernel killing the machine.
 frontend_build_prepare() {
   export CI=1
   export NEXT_TELEMETRY_DISABLED=1
@@ -48,7 +61,6 @@ frontend_build_prepare() {
   swap_kb="$(frontend_meminfo_kb SwapFree:)"
   avail_kb="${avail_kb:-0}"
   swap_kb="${swap_kb:-0}"
-  # Keep the live Next server and the OS off the build heap.
   reserve_kb=524288
   min_heap_kb=1048576
   usable_kb=$((avail_kb + swap_kb - reserve_kb))
@@ -75,8 +87,6 @@ frontend_build_prepare() {
 
 frontend_next_build() {
   local npm_bin="${1:-${NPM_BIN:-npm}}"
-  # stdin is not a terminal, and CI=1, so Next cannot open the upgrade menu.
-  # That menu runs `next upgrade`, which deletes .next before the new build exists.
   TEMPLATE_UPDATE_SKIP_TYPECHECK=1 "$npm_bin" exec --no -- next build < /dev/null
 }
 

@@ -11,6 +11,7 @@ import {
     SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 import { GameServerCommandField } from '@/components/game-server-command-field'
 import type { AutomationPowerSignal, AutomationStep } from '@/types/automation'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
@@ -28,7 +29,17 @@ const stepLabels: Record<AutomationStep['type'], string> = {
     power: 'Power action',
     command: 'Console command',
     delay: 'Wait',
+    record_wipe: 'Record wipe',
+    delete_files: 'Delete files',
+    prepare_weekly_wipe: 'Prepare weekly wipe',
     apply_map_winner: 'Apply winning map',
+}
+
+function linesToPaths(value: string): string[] {
+    return value
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
 }
 
 export function AutomationStepsEditor({
@@ -63,7 +74,7 @@ export function AutomationStepsEditor({
         let step: AutomationStep
         switch (type) {
             case 'power':
-                step = { type: 'power', signal: 'stop' }
+                step = { type: 'power', signal: 'stop', timeoutSeconds: 180 }
                 break
             case 'command':
                 step = { type: 'command', command: '', channel: hasPterodactyl ? 'ptero' : 'bm' }
@@ -71,8 +82,28 @@ export function AutomationStepsEditor({
             case 'delay':
                 step = { type: 'delay', seconds: 10 }
                 break
+            case 'record_wipe':
+                step = { type: 'record_wipe' }
+                break
+            case 'delete_files':
+                step = { type: 'delete_files', paths: [], onlyOnForceWipe: true }
+                break
+            case 'prepare_weekly_wipe':
+                step = {
+                    type: 'prepare_weekly_wipe',
+                    mapCount: 4,
+                    savedConfigName: '',
+                    mapSize: 3500,
+                    wipeWeekday: 4,
+                    wipeTime: '19:00',
+                    voteOpensDaysBefore: 6,
+                    voteClosesHoursBefore: 2,
+                    stopTimeoutSeconds: 180,
+                    blueprintPaths: [],
+                }
+                break
             case 'apply_map_winner':
-                step = { type: 'apply_map_winner', restartAfter: true }
+                step = { type: 'apply_map_winner', restartAfter: false }
                 break
         }
         onChange([...steps, step])
@@ -81,8 +112,14 @@ export function AutomationStepsEditor({
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => addStep('power')}>
+                <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => addStep('record_wipe')}>
+                    <Plus className="h-4 w-4 mr-1" /> Record wipe
+                </Button>
+                <Button type="button" variant="outline" size="sm" disabled={disabled || !hasPterodactyl} onClick={() => addStep('power')}>
                     <Plus className="h-4 w-4 mr-1" /> Power
+                </Button>
+                <Button type="button" variant="outline" size="sm" disabled={disabled || !hasPterodactyl} onClick={() => addStep('delete_files')}>
+                    <Plus className="h-4 w-4 mr-1" /> Delete files
                 </Button>
                 <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => addStep('command')}>
                     <Plus className="h-4 w-4 mr-1" /> Command
@@ -98,6 +135,15 @@ export function AutomationStepsEditor({
                     onClick={() => addStep('apply_map_winner')}
                 >
                     <Plus className="h-4 w-4 mr-1" /> Winning map
+                </Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => addStep('prepare_weekly_wipe')}
+                >
+                    <Plus className="h-4 w-4 mr-1" /> Weekly wipe
                 </Button>
             </div>
 
@@ -143,26 +189,49 @@ export function AutomationStepsEditor({
                             </div>
 
                             {step.type === 'power' && (
-                                <Select
-                                    value={step.signal}
-                                    onValueChange={(v) =>
-                                        updateStep(index, {
-                                            type: 'power',
-                                            signal: v as AutomationPowerSignal,
-                                        })
-                                    }
-                                    disabled={disabled || !hasPterodactyl}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent className="z-[250]">
-                                        <SelectItem value="start">Start</SelectItem>
-                                        <SelectItem value="stop">Stop</SelectItem>
-                                        <SelectItem value="restart">Restart</SelectItem>
-                                        <SelectItem value="kill">Kill</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Select
+                                        value={step.signal}
+                                        onValueChange={(v) =>
+                                            updateStep(index, {
+                                                type: 'power',
+                                                signal: v as AutomationPowerSignal,
+                                                timeoutSeconds: v === 'stop' ? (step.timeoutSeconds ?? 180) : undefined,
+                                            })
+                                        }
+                                        disabled={disabled || !hasPterodactyl}
+                                    >
+                                        <SelectTrigger className="w-40">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent className="z-[250]">
+                                            <SelectItem value="start">Start</SelectItem>
+                                            <SelectItem value="stop">Stop</SelectItem>
+                                            <SelectItem value="restart">Restart</SelectItem>
+                                            <SelectItem value="kill">Kill</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    {step.signal === 'stop' && (
+                                        <>
+                                            <Label className="text-xs text-muted-foreground">Kill after</Label>
+                                            <Input
+                                                type="number"
+                                                min={0}
+                                                max={900}
+                                                className="w-24"
+                                                disabled={disabled}
+                                                value={step.timeoutSeconds ?? 0}
+                                                onChange={(e) =>
+                                                    updateStep(index, {
+                                                        ...step,
+                                                        timeoutSeconds: Number(e.target.value) || 0,
+                                                    })
+                                                }
+                                            />
+                                            <span className="text-xs text-muted-foreground">seconds (0 waits forever)</span>
+                                        </>
+                                    )}
+                                </div>
                             )}
 
                             {step.type === 'command' && (
@@ -204,10 +273,157 @@ export function AutomationStepsEditor({
                                 </div>
                             )}
 
+                            {step.type === 'record_wipe' && (
+                                <div className="space-y-2">
+                                    <p className="text-xs text-muted-foreground">
+                                        Same as Leaderboard → Record wipe. Closes the current wipe and starts a new one. Put this before the stop.
+                                    </p>
+                                    <Input
+                                        placeholder="Wipe name (optional)"
+                                        value={step.name ?? ''}
+                                        disabled={disabled}
+                                        onChange={(e) => updateStep(index, { ...step, name: e.target.value })}
+                                    />
+                                </div>
+                            )}
+
+                            {step.type === 'delete_files' && (
+                                <div className="space-y-2">
+                                    <p className="text-xs text-muted-foreground">
+                                        Panel file paths, one per line, relative to the server root. Example: server/rust/player.blueprints.db
+                                    </p>
+                                    <Textarea
+                                        rows={3}
+                                        disabled={disabled}
+                                        value={step.paths.join('\n')}
+                                        onChange={(e) =>
+                                            updateStep(index, { ...step, paths: linesToPaths(e.target.value) })
+                                        }
+                                    />
+                                    <div className="flex items-center gap-2">
+                                        <Switch
+                                            checked={step.onlyOnForceWipe !== false}
+                                            disabled={disabled}
+                                            onCheckedChange={(onlyOnForceWipe) => updateStep(index, { ...step, onlyOnForceWipe })}
+                                        />
+                                        <Label className="text-xs">Only on the monthly force wipe (first Thursday)</Label>
+                                    </div>
+                                </div>
+                            )}
+
+                            {step.type === 'prepare_weekly_wipe' && (
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    <p className="text-xs text-muted-foreground sm:col-span-2">
+                                        Generates maps from a RustMaps saved config, opens a vote, and creates the wipe schedule for the next wipe time. Put this on a schedule that repeats every week.
+                                    </p>
+                                    <div className="space-y-1 sm:col-span-2">
+                                        <Label className="text-xs">RustMaps saved config</Label>
+                                        <Input
+                                            placeholder="Config name"
+                                            value={step.savedConfigName}
+                                            disabled={disabled}
+                                            onChange={(e) => updateStep(index, { ...step, savedConfigName: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Maps</Label>
+                                        <Input
+                                            type="number"
+                                            min={2}
+                                            max={8}
+                                            value={step.mapCount}
+                                            disabled={disabled}
+                                            onChange={(e) => updateStep(index, { ...step, mapCount: Number(e.target.value) || 4 })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Size</Label>
+                                        <Input
+                                            type="number"
+                                            min={1000}
+                                            max={6000}
+                                            value={step.mapSize}
+                                            disabled={disabled}
+                                            onChange={(e) => updateStep(index, { ...step, mapSize: Number(e.target.value) || 3500 })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Wipe day (0 Sun – 6 Sat)</Label>
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            max={6}
+                                            value={step.wipeWeekday}
+                                            disabled={disabled}
+                                            onChange={(e) => updateStep(index, { ...step, wipeWeekday: Number(e.target.value) || 0 })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Wipe time (UTC)</Label>
+                                        <Input
+                                            value={step.wipeTime}
+                                            disabled={disabled}
+                                            onChange={(e) => updateStep(index, { ...step, wipeTime: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Vote opens (days before)</Label>
+                                        <Input
+                                            type="number"
+                                            min={1}
+                                            max={6}
+                                            value={step.voteOpensDaysBefore}
+                                            disabled={disabled}
+                                            onChange={(e) =>
+                                                updateStep(index, { ...step, voteOpensDaysBefore: Number(e.target.value) || 6 })
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Vote closes (hours before)</Label>
+                                        <Input
+                                            type="number"
+                                            min={1}
+                                            max={48}
+                                            value={step.voteClosesHoursBefore}
+                                            disabled={disabled}
+                                            onChange={(e) =>
+                                                updateStep(index, { ...step, voteClosesHoursBefore: Number(e.target.value) || 2 })
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-xs">Stop timeout (seconds)</Label>
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            max={900}
+                                            value={step.stopTimeoutSeconds}
+                                            disabled={disabled}
+                                            onChange={(e) =>
+                                                updateStep(index, { ...step, stopTimeoutSeconds: Number(e.target.value) || 0 })
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-1 sm:col-span-2">
+                                        <Label className="text-xs">Blueprint paths (deleted only on force wipe)</Label>
+                                        <Textarea
+                                            rows={3}
+                                            disabled={disabled}
+                                            placeholder="server/rust/player.blueprints.db"
+                                            value={step.blueprintPaths.join('\n')}
+                                            onChange={(e) =>
+                                                updateStep(index, { ...step, blueprintPaths: linesToPaths(e.target.value) })
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
                             {step.type === 'apply_map_winner' && (
                                 <div className="space-y-3">
                                     <p className="text-xs text-muted-foreground">
-                                        Sets the panel startup variables from the winning map. A custom map sets MAP_URL and clears seed and size. A procedural map sets seed and size and clears MAP_URL. If nobody voted, the map is left unchanged and the other steps still run. A tie uses the earliest option in the vote.
+                                        Sets the panel startup variables from the winning map. A custom map sets MAP_URL and clears seed and size. A procedural map sets seed and size and clears MAP_URL. If nobody voted, a random option is applied. A tie picks one of the tied options at random.
                                     </p>
                                     <div className="flex items-center gap-2">
                                         <Switch

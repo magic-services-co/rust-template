@@ -38,6 +38,25 @@ class Cache {
     }
 }
 
+function knownMapNumber(value: unknown): number | null {
+    if (value === null || value === undefined || value === "") return null
+    const number = Number(value)
+    return Number.isFinite(number) ? number : null
+}
+
+function mapPollField(mapOption: { url: string; order: number; size?: unknown; seed?: unknown }) {
+    const lines = [`[View Map](${mapOption.url})`]
+    const size = knownMapNumber(mapOption.size)
+    const seed = knownMapNumber(mapOption.seed)
+    if (size !== null) lines.push(`Size: ${size}`)
+    if (seed !== null) lines.push(`Seed: ${seed}`)
+    return {
+        name: `Map ${mapOption.order + 1}`,
+        value: lines.join("\n"),
+        inline: true as const,
+    }
+}
+
 export class Api {
     static ignoreRoleChange: boolean = false;
     static roleChangeTimeout: NodeJS.Timeout | null = null;
@@ -272,7 +291,7 @@ export class Api {
         }
     }
 
-    static async fetchAndApplyUpdates(client: Client, lastFetch: string) {
+    static async fetchAndApplyUpdates(client: Client, lastFetch: string): Promise<boolean> {
         const url = new URL(config.API_ENDPOINT + CONSTANTS.FETCH_STATS);
         url.searchParams.set('minimize', 'true');
         url.searchParams.set('startDate', lastFetch);
@@ -285,7 +304,7 @@ export class Api {
             const res = await fetch(request);
             if (!res.ok) {
                 console.error(`[${new Date().toISOString()}] Error fetching logs: ${res.status} ${res.statusText}`);
-                return;
+                return false;
             }
             const json = await res.json();
             const logs: Log[] = json.logs || [];
@@ -304,8 +323,10 @@ export class Api {
             if (logs.length > 0) {
                 console.log(`[${new Date().toISOString()}] Processed ${logs.length} update(s) from API`);
             }
+            return true;
         } catch (error) {
             console.error(`[${new Date().toISOString()}] Error in fetchAndApplyUpdates:`, error);
+            return false;
         }
     }
 
@@ -490,16 +511,19 @@ export class Api {
         }
     }
 
-    static async fetchAndPostMaps(client: Client, lastFetch: string) {
+    static async fetchAndPostMaps(client: Client, lastFetch: string, includeOpen = false): Promise<boolean> {
         const url = new URL(config.API_ENDPOINT + CONSTANTS.FETCH_MAP_VOTES);
         url.searchParams.set('startDate', lastFetch);
+        if (includeOpen) {
+            url.searchParams.set('includeOpen', '1');
+        }
         const request: RequestInfo = new Request(url, {
             method: 'GET',
             headers: new Headers({ 'x-api-key': config.API_KEY }),
         });
         const res = await fetch(request);
         if (!res.ok) {
-            return;
+            return false;
         }
         const votes: MapVotes[] = await res.json();
         const jsonChannels: { guild: string, channel: string }[] = config.MAP_VOTES_CHANNELS;
@@ -627,37 +651,9 @@ export class Api {
                                     embed.setImage(chunk[0].imageUrl);
                                 }
 
-                                const fields: any[] = [];
-                                
-                                if (chunk[0]) {
-                                    fields.push({
-                                        name: `Map ${chunk[0].order + 1}`,
-                                        value: `[View Map](${chunk[0].url})\nSize: ${chunk[0].size}\nSeed: ${chunk[0].seed}`,
-                                        inline: true
-                                    });
-                                }
-                                if (chunk[1]) {
-                                    fields.push({
-                                        name: `Map ${chunk[1].order + 1}`,
-                                        value: `[View Map](${chunk[1].url})\nSize: ${chunk[1].size}\nSeed: ${chunk[1].seed}`,
-                                        inline: true
-                                    });
-                                }
-                                
-                                if (chunk[2]) {
-                                    fields.push({
-                                        name: `Map ${chunk[2].order + 1}`,
-                                        value: `[View Map](${chunk[2].url})\nSize: ${chunk[2].size}\nSeed: ${chunk[2].seed}`,
-                                        inline: true
-                                    });
-                                }
-                                if (chunk[3]) {
-                                    fields.push({
-                                        name: `Map ${chunk[3].order + 1}`,
-                                        value: `[View Map](${chunk[3].url})\nSize: ${chunk[3].size}\nSeed: ${chunk[3].seed}`,
-                                        inline: true
-                                    });
-                                }
+                                const fields = chunk
+                                    .filter((mapOption) => mapOption)
+                                    .map((mapOption) => mapPollField(mapOption));
 
                                 embed.addFields(fields);
                                 embeds.push(embed);
@@ -747,6 +743,7 @@ export class Api {
         if (votes.length > 0) {
             console.log(`[${new Date().toISOString()}] Processed ${votes.length} map vote(s) from API`);
         }
+        return true;
     }
 
     static async fetchAndUpdateGuilds(client: Client) {

@@ -112,11 +112,15 @@ async function start() {
 
         const runUpdateLoop = async () => {
             try {
-                await Api.fetchAndPostMaps(client, new Date(Date.now() - 60000).toISOString());
+                const storedCursor = storage.get('lastFetch') as string | undefined;
+                const cursor = storedCursor || new Date(Date.now() - 60000).toISOString();
+                const nextCursor = new Date().toISOString();
 
-                const currentLastFetch = storage.get('lastFetch') as string || new Date(Date.now() - 60000).toISOString();
-                await Api.fetchAndApplyUpdates(client, currentLastFetch);
-                storage.set('lastFetch', new Date().toISOString());
+                const mapsOk = await Api.fetchAndPostMaps(client, cursor, !storedCursor);
+                const logsOk = await Api.fetchAndApplyUpdates(client, cursor);
+                if (mapsOk && logsOk) {
+                    storage.set('lastFetch', nextCursor);
+                }
 
                 let activityType = ActivityType.Custom;
                 switch (config.ACTIVITY_TYPE) {

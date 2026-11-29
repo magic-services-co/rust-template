@@ -286,8 +286,6 @@ if [[ -f "$ROOT/frontend/package.json" ]]; then
   frontend_dir="$ROOT/frontend"
   previous_build="$frontend_dir/.next-previous"
   previous_modules="$frontend_dir/node_modules-previous"
-  # Build beside the install. /tmp is often a small tmpfs, and copying the live
-  # .next there fills the disk before the new build starts.
   find /tmp -maxdepth 1 -type d -name 'template-frontend-build.*' -exec rm -rf {} + 2>/dev/null || true
   find "$ROOT" -maxdepth 1 -type d -name '.template-frontend-build.*' -exec rm -rf {} + 2>/dev/null || true
   avail_kb="$(df -Pk "$ROOT" | awk 'NR==2 {print $4}')"
@@ -316,6 +314,7 @@ if [[ -f "$ROOT/frontend/package.json" ]]; then
   # shellcheck disable=SC1091
   source "$ROOT/scripts/frontend-build.sh"
 
+  export FRONTEND_REBUILD_ATTEMPT_STARTED="$(date +%s)"
   echo "Building the new frontend beside the live site. The current site stays up."
   echo "Skipping the TypeScript check so a small server is not killed during the build."
   if command -v rsync >/dev/null 2>&1; then

@@ -289,7 +289,7 @@ export default function AccountLinkStepper({ user, linkStatus, needsDiscordJoin 
                 unlinkPending={unlinkMutation.isPending}
                 onUnlink={() => unlinkMutation.mutate()}
                 needsDiscordJoin={needsDiscordJoin}
-                discordInvite={settings?.discordInvite}
+                discordInvite={user?.discordId ? settings?.discordInvite : null}
                 discordRefreshPending={discordRefreshMutation.isPending}
                 onRefreshDiscord={() => discordRefreshMutation.mutate()}
                 catalog={rustItemsQuery.data}
@@ -476,6 +476,12 @@ export default function AccountLinkStepper({ user, linkStatus, needsDiscordJoin 
                                 </span>
                                 <span className="link-cta-chevron">›</span>
                             </LinkCta>
+                        )}
+
+                        {step === 1 && (
+                            <p className="max-w-[280px] text-center text-[11px] leading-4" style={{ color: "#8292a6" }}>
+                                Link Discord before you join the server. Joining alone leaves this account unlinked.
+                            </p>
                         )}
 
                         {step === 2 && !needsDiscordJoin && (

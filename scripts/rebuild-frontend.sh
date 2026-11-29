@@ -82,6 +82,7 @@ restore_previous() {
 
 build_and_swap() {
   local avail_kb stage previous
+  export FRONTEND_REBUILD_ATTEMPT_STARTED="$(date +%s)"
   avail_kb="$(df -Pk "$ROOT" | awk 'NR==2 {print $4}')"
   if [[ "${avail_kb:-0}" -lt "$MIN_FREE_KB" ]]; then
     echo "Not enough free disk to rebuild the frontend. About 1.5 GB free is required; $(df -h "$ROOT" | awk 'NR==2 {print $4 " is free on " $6}')." >&2
@@ -151,6 +152,7 @@ build_and_swap() {
   if ! mv "$stage/.next" "$FRONTEND/.next"; then
     restore_previous "$previous"
     rm -rf "$stage"
+    frontend_rebuild_mark_needed "$ROOT" "The new frontend was built, but it could not be swapped in. The previous site was put back. Use Admin → Update → Rebuild frontend."
     return 1
   fi
   rm -rf "$stage"

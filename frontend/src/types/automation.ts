@@ -3,9 +3,23 @@ export type AutomationTriggerType = 'schedule' | 'map_vote_end' | 'map_start'
 export type AutomationPowerSignal = 'start' | 'stop' | 'restart' | 'kill'
 
 export type AutomationStep =
-    | { type: 'power'; signal: AutomationPowerSignal }
+    | { type: 'power'; signal: AutomationPowerSignal; timeoutSeconds?: number }
     | { type: 'command'; command: string; channel: 'ptero' | 'bm' }
     | { type: 'delay'; seconds: number }
+    | { type: 'record_wipe'; name?: string | null }
+    | { type: 'delete_files'; paths: string[]; onlyOnForceWipe?: boolean }
+    | {
+          type: 'prepare_weekly_wipe'
+          mapCount: number
+          savedConfigName: string
+          mapSize: number
+          wipeWeekday: number
+          wipeTime: string
+          voteOpensDaysBefore: number
+          voteClosesHoursBefore: number
+          stopTimeoutSeconds: number
+          blueprintPaths: string[]
+      }
     | {
           type: 'apply_map_winner'
           mapVoteId?: string | null
@@ -20,6 +34,7 @@ export type ServerAutomation = {
     triggerType: AutomationTriggerType
     triggerAt?: string | null
     mapVoteId?: string | null
+    repeats?: 'weekly' | null
     steps: AutomationStep[]
     lastExecutedTriggerKey?: string | null
     lastRunAt?: string | null
@@ -47,10 +62,9 @@ export type PterodactylStartupVariable = {
 }
 
 export const wipeWorkflowTemplate: AutomationStep[] = [
-    { type: 'power', signal: 'stop' },
-    { type: 'delay', seconds: 15 },
+    { type: 'record_wipe' },
+    { type: 'power', signal: 'stop', timeoutSeconds: 180 },
+    { type: 'delay', seconds: 10 },
     { type: 'apply_map_winner', restartAfter: false },
-    { type: 'command', command: 'o.reload', channel: 'ptero' },
-    { type: 'delay', seconds: 5 },
     { type: 'power', signal: 'start' },
 ]

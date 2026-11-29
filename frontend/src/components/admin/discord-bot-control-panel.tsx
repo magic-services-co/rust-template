@@ -259,6 +259,13 @@ function RoleMapFields({
     )
 }
 
+interface SourceRevision {
+    hash: string
+    short: string
+    subject?: string | null
+    committedAt?: string | null
+}
+
 interface DiscordBotState {
     config: Record<string, unknown>
     config_prefilled: Record<string, unknown>
@@ -272,7 +279,15 @@ interface DiscordBotState {
     can_restart: boolean
     repo_url?: string
     source_path?: string | null
+    source_revision?: SourceRevision | null
     urls?: { discord_settings: string; api_keys: string }
+}
+
+function formatRevisionWhen(value: string | null | undefined): string | null {
+    if (!value) return null
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return value
+    return date.toLocaleString()
 }
 
 function discordApplicationId(token: string): string | null {
@@ -332,7 +347,10 @@ export function DiscordBotControlPanel() {
     const [rolesMessage, setRolesMessage] = useState<string | null>(null)
     const [filesPath, setFilesPath] = useState("")
     const [filesList, setFilesList] = useState<{ name: string; dir: boolean; path: string }[]>([])
-    const [filesLoading, setFilesLoading] = useState(false)
+    const [filesLoading, setFilesLoading] = useState(true)
+    const [filesError, setFilesError] = useState<string | null>(null)
+    const [filesCloned, setFilesCloned] = useState<boolean | null>(null)
+    const [listedRevision, setListedRevision] = useState<SourceRevision | null>(null)
     const [fileContentOpen, setFileContentOpen] = useState(false)
     const [fileContent, setFileContent] = useState({ path: "", content: "" })
     const [ideOpen, setIdeOpen] = useState(false)
@@ -448,7 +466,7 @@ export function DiscordBotControlPanel() {
         method: string,
         path: string,
         body?: unknown
-    ): Promise<{ success?: boolean; error?: string; message?: string; status?: string }> => {
+    ): Promise<{ success?: boolean; error?: string; message?: string; status?: string; revision?: SourceRevision | null }> => {
         const res = await fetch(`${API_BASE}${path}`, {
             method,
             credentials: "include",
@@ -534,6 +552,7 @@ export function DiscordBotControlPanel() {
             setError(null)
             setNotice(result.message ?? null)
             fetchState()
+            loadFiles(filesPath)
         }
     }
 
@@ -547,29 +566,45 @@ export function DiscordBotControlPanel() {
         } else {
             setError(null)
             setNotice(result.message ?? null)
+            if (result.revision) setListedRevision(result.revision)
             fetchState()
-            loadFiles(filesPath)
+            loadFiles("")
         }
     }
 
     const loadFiles = useCallback(async (path: string) => {
         setFilesLoading(true)
+        setFilesError(null)
         try {
             const res = await fetch(
                 `${API_BASE}/admin/system-control/discord-bot/files?path=${encodeURIComponent(path)}`,
-                { credentials: "include" }
+                { credentials: "include", headers: { Accept: "application/json" } }
             )
             const json = await res.json().catch(() => ({}))
-            if (json.items) {
-                setFilesList(json.items)
-                setFilesPath(path)
-            } else setFilesList([])
+            if (!res.ok || !Array.isArray(json.items)) {
+                setFilesList([])
+                setFilesError(typeof json.error === "string" ? json.error : "Could not list project files")
+                return
+            }
+            setFilesList(json.items)
+            setFilesPath(typeof json.path === "string" ? json.path : path)
+            setFilesCloned(json.cloned !== false)
+            if (json.cloned === false) {
+                setListedRevision(null)
+            } else if (json.revision && typeof json.revision.short === "string") {
+                setListedRevision(json.revision)
+            }
         } catch {
             setFilesList([])
+            setFilesError("Could not list project files")
         } finally {
             setFilesLoading(false)
         }
     }, [])
+
+    useEffect(() => {
+        void loadFiles("")
+    }, [loadFiles])
 
     const openFile = async (path: string) => {
         try {
@@ -626,7 +661,8 @@ export function DiscordBotControlPanel() {
     }
 
     const repoUrlDisplay = (data?.repo_url ?? "").replace(/\.git$/, "").replace(/^https:\/\//, "")
-    const sourcePath = data?.source_path ?? null
+    const revision = listedRevision ?? data?.source_revision ?? null
+    const cloned = filesCloned ?? Boolean(data?.source_path || revision)
     const urls = data?.urls ?? { discord_settings: "/admin/settings/discord", api_keys: "/admin/settings/api-keys" }
 
     const handleRefreshLogs = useCallback(async () => {
@@ -794,13 +830,39 @@ export function DiscordBotControlPanel() {
                     </Button>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-sm text-muted-foreground mb-3">
-                        Browse files from the cloned repo. Run &quot;Build from GitHub&quot; first to clone the repo.
+                    <p className="text-sm mb-3">
+                        {revision ? (
+                            <>
+                                <span className="font-mono text-foreground">{revision.short}</span>
+                                {revision.subject ? (
+                                    <span className="text-muted-foreground"> — {revision.subject}</span>
+                                ) : null}
+                                {formatRevisionWhen(revision.committedAt) ? (
+                                    <span className="text-muted-foreground"> · {formatRevisionWhen(revision.committedAt)}</span>
+                                ) : null}
+                                {repoUrlDisplay ? (
+                                    <span className="text-muted-foreground"> · {repoUrlDisplay}</span>
+                                ) : null}
+                            </>
+                        ) : (
+                            <span className="text-muted-foreground">
+                                No clone yet. Build from GitHub to copy the repo onto this site.
+                            </span>
+                        )}
                     </p>
                     <div className="rounded-md border border-border/15 bg-muted/30 min-h-[200px] max-h-[320px] overflow-auto">
-                        {filesList.length === 0 && !filesLoading ? (
+                        {filesLoading && filesList.length === 0 ? (
+                            <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+                                <Loader2 className="size-4 animate-spin" />
+                                Loading project files
+                            </div>
+                        ) : filesError ? (
+                            <p className="p-4 text-sm text-destructive">{filesError}</p>
+                        ) : filesList.length === 0 ? (
                             <p className="p-4 text-sm text-muted-foreground">
-                                No files. Click Open IDE to browse, or Build from GitHub to clone the repo.
+                                {cloned
+                                    ? "This clone has no project files."
+                                    : "No files. Build from GitHub to clone the repo."}
                             </p>
                         ) : (
                             <ul className="p-2 space-y-0.5">
@@ -858,7 +920,9 @@ export function DiscordBotControlPanel() {
             <Dialog open={ideOpen} onOpenChange={(open) => { setIdeOpen(open); if (!open) setIdeFilePath("") }}>
                 <DialogContent className="max-w-[95vw] w-full h-[90vh] flex flex-col p-0 gap-0">
                     <div className="flex items-center justify-between border-b px-4 py-2 bg-muted/50">
-                        <DialogTitle className="text-base font-medium">IDE — Bot source on this site</DialogTitle>
+                        <DialogTitle className="text-base font-medium">
+                            IDE — Bot source{revision ? ` ${revision.short}` : ""}
+                        </DialogTitle>
                         <Button variant="ghost" size="sm" onClick={() => setIdeOpen(false)}>Close</Button>
                     </div>
                     <div className="flex flex-1 min-h-0">
@@ -898,7 +962,9 @@ export function DiscordBotControlPanel() {
                                 </div>
                             ))}
                             {filesList.length === 0 && !filesLoading && (
-                                <p className="text-xs text-muted-foreground px-2">No files. Build from GitHub first.</p>
+                                <p className="text-xs text-muted-foreground px-2">
+                                    {filesError ?? (cloned ? "This clone has no project files." : "No files. Build from GitHub first.")}
+                                </p>
                             )}
                         </div>
                         <div className="flex-1 flex flex-col min-w-0">

@@ -25,9 +25,37 @@ export function clearAuthCookie(): void {
   }
 }
 
+const POST_AUTH_REDIRECT_KEY = 'post_auth_redirect';
+
+export function isSafeAppPath(path: string): boolean {
+  if (!path.startsWith('/') || path.startsWith('//') || path.startsWith('/\\')) return false;
+  if (path.includes('\\') || path.includes('://') || path.includes('\0')) return false;
+  if (path.startsWith('/auth/')) return false;
+  return path.length <= 512;
+}
+
+export function rememberPostAuthRedirect(path?: string): void {
+  if (typeof window === 'undefined') return;
+  const next = path ?? `${window.location.pathname}${window.location.search}`;
+  if (!isSafeAppPath(next)) return;
+  sessionStorage.setItem(POST_AUTH_REDIRECT_KEY, next);
+}
+
+export function consumePostAuthRedirect(): string {
+  if (typeof window === 'undefined') return '/';
+  const setup = sessionStorage.getItem('setup_wizard_post_auth_redirect');
+  const stored = sessionStorage.getItem(POST_AUTH_REDIRECT_KEY);
+  sessionStorage.removeItem('setup_wizard_post_auth_redirect');
+  sessionStorage.removeItem(POST_AUTH_REDIRECT_KEY);
+  if (setup && isSafeAppPath(setup)) return setup;
+  if (stored && isSafeAppPath(stored)) return stored;
+  return '/';
+}
+
 export function signIn(provider: 'steam' | 'discord'): void {
   if (typeof window === 'undefined') return;
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  rememberPostAuthRedirect();
+  const origin = window.location.origin;
   const url = origin
     ? `${backendApi(`auth/redirect/${provider}`)}?return_origin=${encodeURIComponent(origin)}`
     : backendApi(`auth/redirect/${provider}`);

@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { setAuthCookie } from '@/lib/laravel-auth';
+import { consumePostAuthRedirect, setAuthCookie } from '@/lib/laravel-auth';
 
 export default function AuthCallbackPage() {
   const searchParams = useSearchParams();
@@ -16,14 +16,7 @@ export default function AuthCallbackPage() {
     }
     setAuthCookie(token.trim());
     setStatus('done');
-    const setupNext =
-      typeof window !== 'undefined' ? sessionStorage.getItem('setup_wizard_post_auth_redirect') : null;
-    if (setupNext) {
-      sessionStorage.removeItem('setup_wizard_post_auth_redirect');
-      window.location.replace(setupNext);
-      return;
-    }
-    window.location.replace('/');
+    window.location.replace(consumePostAuthRedirect());
   }, [searchParams]);
 
   if (status === 'error') {

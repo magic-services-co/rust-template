@@ -60,6 +60,7 @@ export function AutomationForm({ automation }: { automation: ServerAutomation | 
     const [scheduleAt, setScheduleAt] = useState<Date | undefined>(
         automation?.triggerAt ? new Date(automation.triggerAt) : undefined
     )
+    const [repeatsWeekly, setRepeatsWeekly] = useState(automation?.repeats === 'weekly')
     const [mapVoteId, setMapVoteId] = useState(automation?.mapVoteId ?? '')
     const [steps, setSteps] = useState<AutomationStep[]>(
         automation ? (automation.steps ?? []) : [...wipeWorkflowTemplate]
@@ -92,6 +93,7 @@ export function AutomationForm({ automation }: { automation: ServerAutomation | 
                 enabled,
                 triggerType,
                 triggerAt: buildTriggerAt(),
+                repeats: triggerType === 'schedule' && repeatsWeekly ? 'weekly' : null,
                 mapVoteId: triggerType === 'schedule' ? null : mapVoteId || null,
                 steps,
             }
@@ -217,6 +219,16 @@ export function AutomationForm({ automation }: { automation: ServerAutomation | 
                                 </div>
                             </PopoverContent>
                         </Popover>
+                        <div className="flex items-center gap-2 pt-2">
+                            <Switch
+                                id="automation-weekly"
+                                checked={repeatsWeekly}
+                                onCheckedChange={setRepeatsWeekly}
+                            />
+                            <Label htmlFor="automation-weekly" className="font-normal">
+                                Repeat this schedule every week
+                            </Label>
+                        </div>
                     </div>
                 ) : (
                     <div className="space-y-2">
