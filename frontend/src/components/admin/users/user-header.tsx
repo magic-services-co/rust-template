@@ -335,21 +335,21 @@ export default function UserHeader({ user }: { user: User }) {
     };
 
     return (
-        <Card className="flex justify-between flex-row overflow-hidden">
-            <CardHeader className='p-4'>
-                <div className="flex h-full items-center space-x-4">
+        <Card className="flex flex-col justify-between gap-2 overflow-visible xl:flex-row">
+            <CardHeader className='min-w-0 flex-1 p-4'>
+                <div className="flex h-full min-w-0 items-center space-x-4">
                     <Link
                         href={`https://steamcommunity.com/profiles/${user.steamId}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className='group'
+                        className='group shrink-0 overflow-hidden rounded-full'
                     >
                         <Avatar className="h-28 w-28 border-4 border-primary/10 duration-300 group-hover:border-primary/30">
                             <AvatarImage className="group-hover:scale-110 duration-300" src={user.image || ''} alt={user.name || ''} />
                             <AvatarFallback className="group-hover:scale-110 duration-300">{user.name?.slice(0, 2).toUpperCase() || ''}</AvatarFallback>
                         </Avatar>
                     </Link>
-                    <div className="space-y-1.5">
+                    <div className="min-w-0 space-y-1.5">
                         <div className="space-x-2 text-3xl font-bold flex items-center flex-wrap gap-2">
                             <span>{user.name || ''}</span>
                             {(() => {
@@ -450,7 +450,7 @@ export default function UserHeader({ user }: { user: User }) {
                                 </TooltipProvider>
                             )}
                         </div>
-                        <div className="flex flex-row items-center gap-2 text-sm">
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
                             <CopyableIconButton
                                 icon={<SteamIcon className='h-4 w-4' />}
                                 value={typeof user.steamId === 'string' ? user.steamId : ''}
@@ -467,17 +467,27 @@ export default function UserHeader({ user }: { user: User }) {
                             />
                             <Button
                                 type="button"
-                                variant="ghost"
+                                variant="outline"
                                 size="sm"
-                                className="h-full flex-col"
                                 onClick={() => {
                                     setDiscordIdDraft(typeof user.discordId === 'string' ? user.discordId : '');
                                     setDiscordDialogOpen(true);
                                 }}
                             >
-                                <Pencil className="h-4 w-4" />
-                                {user.discordId ? 'Edit' : 'Set'}
+                                <Pencil className="mr-2 h-4 w-4" />
+                                {user.discordId ? 'Edit Discord ID' : 'Set Discord ID'}
                             </Button>
+                            {user.discordId ? (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={saveDiscordIdMutation.isPending}
+                                    onClick={() => saveDiscordIdMutation.mutate('')}
+                                >
+                                    Clear Discord ID
+                                </Button>
+                            ) : null}
                             <Dialog open={discordDialogOpen} onOpenChange={setDiscordDialogOpen}>
                                 <DialogContent>
                                     <DialogHeader>

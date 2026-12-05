@@ -1,12 +1,12 @@
 {
-  "version": "2.3.65",
+  "version": "2.3.66",
   "releasedAt": "2026-12-05",
   "notes": [
-    "Applying the winning map no longer fails when the panel returns startup rules as a list. A vote with no votes, or one vote, still picks a map, writes it, and the start step after it runs."
+    "The user page shows Set Discord ID, and Edit or Clear when an ID is already saved. The buttons stay on the card instead of being cut off beside the Steam ID."
   ],
   "added": [],
   "changed": [
-    "Map vote apply reads startup rules that arrive as a list, so the map is written and later steps are not skipped."
+    "Set, edit, and clear a player's Discord ID from their admin user page."
   ],
   "removed": []
 }
