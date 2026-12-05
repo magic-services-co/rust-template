@@ -1,22 +1,12 @@
 {
-  "version": "2.3.64",
-  "releasedAt": "2026-11-29",
+  "version": "2.3.65",
+  "releasedAt": "2026-12-05",
   "notes": [
-    "After Steam sign-in, Link Discord comes before the server invite. An admin can set or clear a player's Discord ID.",
-    "Automation schedules can be saved, edited, and run, and the scheduler keeps ticking.",
-    "A weekly schedule can record the wipe, stop the server and kill it if the stop hangs, delete blueprint files on force wipe, and open next week's map vote from a RustMaps saved config. If nobody votes, a random option is used.",
-    "The maps list shows how many votes a poll has while voting is still open.",
-    "Discord map polls show the size and seed for RustMaps maps.",
-    "Discord Bot → Build from GitHub lists the cloned files and the commit that was built.",
-    "The update page clears the unfinished-frontend-build banner once a later build is the one being served."
+    "Applying the winning map no longer fails when the panel returns startup rules as a list. A vote with no votes, or one vote, still picks a map, writes it, and the start step after it runs."
   ],
-  "added": [
-    "Record wipe, delete files, and stop-with-timeout steps for server automations.",
-    "A weekly repeat that creates the map vote and the wipe schedule for the next wipe."
-  ],
+  "added": [],
   "changed": [
-    "Link Discord asks Discord only for identity, then shows the invite after the account is linked.",
-    "An open map vote includes each option's vote count on GET /api/maps."
+    "Map vote apply reads startup rules that arrive as a list, so the map is written and later steps are not skipped."
   ],
   "removed": []
 }
