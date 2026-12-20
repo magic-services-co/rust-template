@@ -28,6 +28,7 @@ import { useSupportTheme } from '@/hooks/use-support-theme'
 import { withSupportDefaults } from '@/lib/layout-theme-defaults'
 import { ErrorCta, ErrorHint, ErrorPageContent } from '@/components/error-page'
 import { HomeCardCorners } from '@/components/home/home-card-corners'
+import { isTicketHttpUrl, isTicketUrlField, TICKET_HTTP_URL_ERROR, ticketUrlFieldHint } from '@/lib/ticket-http-url'
 
 interface DynamicTicketFormProps {
     categorySlug: string
@@ -56,6 +57,17 @@ export function DynamicTicketForm({ categorySlug, serverTheme }: DynamicTicketFo
             (category?.steps ?? []).reduce((acc: any, step: any) => {
                 step.fields.forEach((field: any) => {
                     let fieldSchema
+                    if (isTicketUrlField(field)) {
+                        fieldSchema = z.string().trim().refine(
+                            (value) => value === '' || isTicketHttpUrl(value),
+                            TICKET_HTTP_URL_ERROR,
+                        )
+                        if (field.required) {
+                            fieldSchema = fieldSchema.refine((value) => value !== '', 'This field is required')
+                        }
+                        acc[field.key] = field.required ? fieldSchema : fieldSchema.optional()
+                        return
+                    }
                     switch (field.type) {
                         case 'string':
                             fieldSchema = z.string()
@@ -122,7 +134,7 @@ export function DynamicTicketForm({ categorySlug, serverTheme }: DynamicTicketFo
             })
             if (!response.ok) {
                 const errorData = await response.json()
-                throw new Error(errorData.error || 'Failed to submit ticket')
+                throw new Error(errorData.error || errorData.message || 'Failed to submit ticket')
             }
             return response.json()
         },
@@ -334,11 +346,12 @@ export function DynamicTicketForm({ categorySlug, serverTheme }: DynamicTicketFo
                                                 ) : null}
                                                 <FormControl>
                                                     <>
-                                                        {field.type === 'string' && (
+                                                        {(field.type === 'string' || isTicketUrlField(field as { type?: unknown; key?: unknown })) && (
                                                             <Input
                                                                 {...formField}
+                                                                type={isTicketUrlField(field as { type?: unknown; key?: unknown }) ? 'url' : 'text'}
                                                                 value={formField.value || ''}
-                                                                placeholder={String(((field as Record<string, unknown>).options as Record<string, unknown> | undefined)?.placeholder ?? '')}
+                                                                placeholder={String(((field as Record<string, unknown>).options as Record<string, unknown> | undefined)?.placeholder ?? (isTicketUrlField(field as { type?: unknown; key?: unknown }) ? 'https://' : ''))}
                                                                 className="support-form-input h-[41px] rounded-none"
                                                             />
                                                         )}
@@ -475,9 +488,10 @@ export function DynamicTicketForm({ categorySlug, serverTheme }: DynamicTicketFo
                                                         ) : null}
                                                     </>
                                                 </FormControl>
-                                                {Boolean(((field as Record<string, unknown>).options as Record<string, unknown> | undefined)?.description) && (
+                                                {Boolean(ticketUrlFieldHint(field as { type?: unknown; key?: unknown; options?: { description?: unknown } | null }) || ((field as Record<string, unknown>).options as Record<string, unknown> | undefined)?.description) && (
                                                     <FormDescription className="support-form-help">
-                                                        {((field as Record<string, unknown>).options as Record<string, unknown> | undefined)?.description as React.ReactNode}
+                                                        {(ticketUrlFieldHint(field as { type?: unknown; key?: unknown; options?: { description?: unknown } | null })
+                                                            || ((field as Record<string, unknown>).options as Record<string, unknown> | undefined)?.description) as React.ReactNode}
                                                     </FormDescription>
                                                 )}
                                                 {field.type === 'server-grid' || field.type === 'players-grid' ? null : <FormMessage />}

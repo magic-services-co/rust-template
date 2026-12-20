@@ -34,7 +34,7 @@ export function SortableField({
     const optionsPath = `steps.${stepIndex}.fields.${fieldIndex}.options` as const
 
     const isFieldType = (value: unknown): value is FieldType =>
-        ['string', 'number', 'boolean', 'enum', 'date', 'textarea', 'players', 'server', 'server-grid', 'players-grid'].includes(value as string);
+        ['string', 'url', 'number', 'boolean', 'enum', 'date', 'textarea', 'players', 'server', 'server-grid', 'players-grid'].includes(value as string);
 
     const watchedType = useWatch({ control, name: typePath })
     const fieldType = isFieldType(watchedType) ? watchedType : 'string'
@@ -45,6 +45,10 @@ export function SortableField({
     }, [])
     const queueSlug = (label: string) => {
         if (slugifyTimeoutRef.current) clearTimeout(slugifyTimeoutRef.current)
+        const persistedId = getValues(`steps.${stepIndex}.fields.${fieldIndex}`)?.id
+        if (persistedId !== undefined && persistedId !== null && persistedId !== '') {
+            return
+        }
         const trimmed = label.trim()
         if (!trimmed) return
         slugifyTimeoutRef.current = setTimeout(() => {
@@ -97,6 +101,7 @@ export function SortableField({
                                 </FormControl>
                                 <SelectContent>
                                     <SelectItem value="string">Short Response</SelectItem>
+                                    <SelectItem value="url">Link (http/https)</SelectItem>
                                     <SelectItem value="textarea">Long Response</SelectItem>
                                     <SelectItem value="number">Number</SelectItem>
                                     <SelectItem value="boolean">True/False</SelectItem>
@@ -162,7 +167,7 @@ export function SortableField({
                             </FormItem>
                         )}
                     />
-                    {fieldType === 'string' ? (
+                    {fieldType === 'string' || fieldType === 'url' ? (
                         <StringFieldDetails
                             stepIndex={stepIndex}
                             fieldIndex={fieldIndex}

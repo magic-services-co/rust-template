@@ -23,6 +23,7 @@ import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { GiftPackage } from '../../users/gifting/gift-package'
 import useServers from '@/hooks/use-servers'
+import { isTicketHttpUrl } from '@/lib/ticket-http-url'
 
 interface TicketViewProps {
     ticketId: number
@@ -411,6 +412,14 @@ const DisplayValue = ({ value, type }: { value: any, type: string }) => {
     if (type === 'players-grid' || type === 'players') {
         const ids = Array.isArray(value) ? value : [value];
         return <DisplayPlayer playerIds={ids.filter((id) => id != null && id !== '').map(String)} />
+    }
+    if (typeof value === 'string' && isTicketHttpUrl(value)) {
+        const href = value.trim()
+        return (
+            <a href={href} target="_blank" rel="noopener noreferrer" className="break-all underline">
+                {href}
+            </a>
+        )
     }
     return <div>{formatValue(value)}</div>
 }

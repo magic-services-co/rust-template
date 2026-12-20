@@ -25,6 +25,7 @@ import {
     withSupportDefaults,
 } from '@/lib/layout-theme-defaults'
 import { HomeCardCorners } from '@/components/home/home-card-corners'
+import { isTicketHttpUrl } from '@/lib/ticket-http-url'
 
 interface TicketViewProps {
     ticketId: number
@@ -359,13 +360,13 @@ export function TicketView({ ticketId, currentUser, serverTheme }: TicketViewPro
                 </div>
 
                 <aside
-                    className="relative flex shrink-0 items-center justify-between gap-4 border-t px-5 py-4 md:w-[138px] md:flex-col md:border-l md:border-t-0 md:px-4 md:py-7"
+                    className="relative flex shrink-0 items-center justify-between gap-4 overflow-visible border-t px-5 py-4 md:w-[138px] md:min-w-[138px] md:flex-col md:border-l md:border-t-0 md:px-3 md:py-7"
                     style={{ borderColor: "rgba(255,255,255,0.12)", background: "rgba(5,7,10,0.28)" }}
                 >
                     <span aria-hidden className="ticket-stub-dash-x pointer-events-none absolute inset-x-6 top-0 h-px md:hidden" />
                     <span aria-hidden className="ticket-stub-dash pointer-events-none absolute bottom-6 left-0 top-6 hidden w-px md:block" />
 
-                    <span className={closed ? "ticket-status-closed hidden text-[10px] font-bold tracking-[1.4px] md:inline" : "ticket-status-open hidden text-[10px] font-bold tracking-[1.4px] md:inline"}>
+                    <span className={closed ? "ticket-status-closed hidden shrink-0 whitespace-nowrap text-[10px] font-bold tracking-[1.4px] md:inline-block" : "ticket-status-open hidden shrink-0 whitespace-nowrap text-[10px] font-bold tracking-[1.4px] md:inline-block"}>
                         {closed ? "CLOSED" : "OPEN"}
                     </span>
                     <div className="flex items-center gap-3 md:flex-col md:gap-4">
@@ -544,7 +545,15 @@ const DisplayValue = ({ value, type }: { value: any, type: string }) => {
     if (type === "enum" || type === "select") {
         return <span className="ticket-chip">{String(value)}</span>
     }
-    if (type === "textarea" || type === "string") {
+    if (typeof value === "string" && isTicketHttpUrl(value)) {
+        const href = value.trim()
+        return (
+            <a href={href} target="_blank" rel="noopener noreferrer" className="break-all underline" style={{ color: "#e8c57a" }}>
+                {href}
+            </a>
+        )
+    }
+    if (type === "textarea" || type === "string" || type === "url") {
         if (typeof value === "string" && (value.includes("\n") || type === "textarea")) {
             return (
                 <p className="whitespace-pre-wrap border px-3 py-3 leading-6" style={{ borderColor: "rgba(255,255,255,0.1)", background: "rgba(5,7,10,0.35)" }}>
@@ -644,24 +653,27 @@ const DisplayPlayer = ({ playerIds }: { playerIds: string[] }) => {
     if (Array.isArray(players) && players.length > 0) {
         return (
             <div className="flex flex-wrap gap-2">
-                {players.map((p: { steam_id: string; username: string; avatar?: string | null; user?: { image?: string | null } }) => (
-                    <a
-                        key={p.steam_id}
-                        href={`https://steamcommunity.com/profiles/${p.steam_id}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="support-grid-card ghost flex items-center gap-2 px-2 py-2 no-underline"
-                    >
-                        <Avatar className="h-9 w-9 rounded-none">
-                            <AvatarImage src={p.user?.image || p.avatar || ""} />
-                            <AvatarFallback>{p.username?.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex flex-col">
-                            <span className="text-sm font-medium">{p.username}</span>
-                            <span className="support-form-meta text-[11px] tracking-normal">{p.steam_id}</span>
-                        </div>
-                    </a>
-                ))}
+                {players.map((p: { steam_id: string; username: string; avatar?: string | null; user?: { name?: string | null; image?: string | null } }) => {
+                    const displayName = (p.user?.name && p.user.name !== p.steam_id) ? p.user.name : (p.username || p.steam_id);
+                    return (
+                        <a
+                            key={p.steam_id}
+                            href={`https://steamcommunity.com/profiles/${p.steam_id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="support-grid-card ghost flex items-center gap-2 px-2 py-2 no-underline"
+                        >
+                            <Avatar className="h-9 w-9 rounded-none">
+                                <AvatarImage src={p.user?.image || p.avatar || ""} />
+                                <AvatarFallback>{displayName.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div className="flex flex-col">
+                                <span className="text-sm font-medium">{displayName}</span>
+                                <span className="support-form-meta text-[11px] tracking-normal">{p.steam_id}</span>
+                            </div>
+                        </a>
+                    );
+                })}
             </div>
         )
     }

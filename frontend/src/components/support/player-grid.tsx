@@ -1,20 +1,73 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Input } from "../ui/input";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "../ui/skeleton";
 import { useDebouncedCallback } from "use-debounce";
-import Image from "next/image";
 import { backendApi } from "@/lib/api";
+
+const MAX_PLAYER_ROWS = 7;
 
 export interface Player {
     steam_id: string;
     username: string;
     avatar?: string | null;
     user?: { id: string; name?: string | null; image?: string | null };
+}
+
+function playerDisplayName(player: Player): string {
+    const fromUser = player.user?.name?.trim() ?? "";
+    if (fromUser !== "" && fromUser !== player.steam_id) {
+        return fromUser;
+    }
+    const username = player.username?.trim() ?? "";
+    if (username !== "" && username !== player.steam_id) {
+        return username;
+    }
+    return player.steam_id;
+}
+
+function playerAvatarSrc(player: Player): string {
+    const avatar = (player.avatar || player.user?.image || "").trim();
+    if (avatar !== "") {
+        return avatar;
+    }
+    return `https://avatar.iran.liara.run/username?username=${encodeURIComponent(player.steam_id)}`;
+}
+
+function playerGridColumns(): number {
+    if (typeof window === "undefined") {
+        return 4;
+    }
+    if (window.matchMedia("(min-width: 1024px)").matches) {
+        return 4;
+    }
+    if (window.matchMedia("(min-width: 768px)").matches) {
+        return 2;
+    }
+    return 1;
+}
+
+function usePlayerGridColumns(): number {
+    const [columns, setColumns] = useState(4);
+
+    useEffect(() => {
+        const update = () => setColumns(playerGridColumns());
+        update();
+        const medium = window.matchMedia("(min-width: 768px)");
+        const large = window.matchMedia("(min-width: 1024px)");
+        medium.addEventListener("change", update);
+        large.addEventListener("change", update);
+        return () => {
+            medium.removeEventListener("change", update);
+            large.removeEventListener("change", update);
+        };
+    }, []);
+
+    return columns;
 }
 
 type PlayerGridProps = {
@@ -60,6 +113,8 @@ export default function PlayerGrid({ value, onChange, min, max }: PlayerGridProp
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
     const [filterQuery, setFilterQuery] = useState<string>("");
     const debouncedSetFilterQuery = useDebouncedCallback(setFilterQuery, 300);
+    const columns = usePlayerGridColumns();
+    const maxVisible = MAX_PLAYER_ROWS * columns;
     const { data: players, isLoading, isError } = useQuery<Player[]>({
         queryKey: ['reportablePlayers', filterQuery],
         queryFn: async () => {
@@ -69,6 +124,16 @@ export default function PlayerGrid({ value, onChange, min, max }: PlayerGridProp
             return res.json();
         },
     });
+    const visiblePlayers = useMemo(() => {
+        if (!Array.isArray(players)) {
+            return [];
+        }
+        const selectedIds = new Set(value || []);
+        const visible = players.slice(0, maxVisible);
+        const visibleIds = new Set(visible.map((player) => player.steam_id));
+        const extraSelected = players.filter((player) => selectedIds.has(player.steam_id) && !visibleIds.has(player.steam_id));
+        return extraSelected.length > 0 ? [...visible, ...extraSelected] : visible;
+    }, [players, value, maxVisible]);
 
     const onClick = (player: Player) => {
         const currentValue = value || [];
@@ -94,7 +159,7 @@ export default function PlayerGrid({ value, onChange, min, max }: PlayerGridProp
                 />
             </div>
             {isLoading ? (
-                <SkeletonPlayerGrid />
+                <SkeletonPlayerGrid count={maxVisible} />
             ) : isError ? (
                 <p className="support-form-help text-sm">Failed to load players. Please try again.</p>
             ) : !Array.isArray(players) || players.length === 0 ? (
@@ -108,7 +173,7 @@ export default function PlayerGrid({ value, onChange, min, max }: PlayerGridProp
                         initial="visible"
                         animate="visible"
                     >
-                        {players.map((player, idx) => (
+                        {visiblePlayers.map((player, idx) => (
                             <motion.div
                                 key={player.steam_id}
                                 variants={itemVariants}
@@ -166,16 +231,16 @@ function PlayerGridItem({
                 isSelected && "support-grid-card-selected"
             )}>
                 <div className="relative flex flex-row items-center gap-4 p-3">
-                    <Image
-                        src={player.avatar ?? `https://avatar.iran.liara.run/username?username=${encodeURIComponent(player.steam_id)}`}
-                        alt={player.username}
+                    <img
+                        src={playerAvatarSrc(player)}
+                        alt={playerDisplayName(player)}
                         width={48}
                         height={48}
-                        className="hidden h-12 w-12 rounded-none md:block"
+                        className="h-12 w-12 rounded-none object-cover"
                     />
                     <div>
                         <h4 className="m-0 text-[14px] font-bold tracking-wide" style={{ color: "#eef4fb" }}>
-                            {player.username}
+                            {playerDisplayName(player)}
                         </h4>
                         <span className="support-form-meta mt-0 text-[11px]">{player.steam_id}</span>
                     </div>
@@ -185,10 +250,10 @@ function PlayerGridItem({
     );
 }
 
-function SkeletonPlayerGrid() {
+function SkeletonPlayerGrid({ count }: { count: number }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {Array.from({ length: 8 }).map((_, index) => (
+            {Array.from({ length: count }).map((_, index) => (
                 <SkeletonPlayerGridItem key={index} />
             ))}
         </div>

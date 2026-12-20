@@ -7,10 +7,12 @@ export function SupportPageShell({
   children,
   theme,
   wide = false,
+  padded = true,
 }: {
   children: ReactNode;
   theme?: Record<string, unknown>;
   wide?: boolean;
+  padded?: boolean;
 }) {
   const t = withSupportDefaults(theme);
 
@@ -21,7 +23,7 @@ export function SupportPageShell({
         className="pointer-events-none absolute inset-x-0 top-0 h-[570px] overflow-hidden opacity-[0.54]"
       >
         <img
-          src="/images/legal-hero.png"
+          src="/images/legal-hero.webp"
           alt="Site background"
           className="h-[216%] w-full max-w-none object-cover object-top"
         />
@@ -45,8 +47,8 @@ export function SupportPageShell({
       <div
         className={
           wide
-            ? "support-page relative mx-auto w-full max-w-[1760px] px-4 pb-12 pt-[157px] sm:px-6 lg:px-10"
-            : "support-page relative mx-auto w-full max-w-[1200px] px-4 pb-12 pt-[157px] sm:px-6"
+            ? `support-page relative mx-auto w-full max-w-[1760px] px-4 pb-12 sm:px-6 lg:px-10${padded ? " pt-[157px]" : ""}`
+            : `support-page relative mx-auto w-full max-w-[1200px] px-4 pb-12 sm:px-6${padded ? " pt-[157px]" : ""}`
         }
         style={{
           ["--support-kicker" as string]: t.kickerColor,

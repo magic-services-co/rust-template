@@ -16,6 +16,7 @@ interface PageSettings {
     showJoinCommunity?: boolean;
     showServerRules?: boolean;
     showServers?: boolean;
+    showMapVotes?: boolean;
     showTeam?: boolean;
   };
   featureSettings?: {
@@ -65,6 +66,7 @@ export default async function Home() {
           showJoinCommunity: true,
           showServerRules: true,
           showServers: true,
+          showMapVotes: true,
         },
       };
     }
@@ -127,7 +129,7 @@ export default async function Home() {
     console.error("Error rendering home page:", error);
     const theme = USER_THEME_DEFAULTS;
     const settings: PageSettings = {
-      features: { showJoinCommunity: true, showServerRules: true, showServers: true },
+      features: { showJoinCommunity: true, showServerRules: true, showServers: true, showMapVotes: true },
     };
     return (
       <HomePageClient

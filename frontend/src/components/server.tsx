@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { ServerData, ServerTag } from "@/hooks/use-server-data";
 import { getServerConnectAddress } from "@/lib/server-card-helpers";
 import { copyText } from "@/lib/copy-text";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, CirclePlayIcon, CopyIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { format, formatDistanceToNow } from "date-fns";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
@@ -13,6 +13,7 @@ import { ServerDetailsDialog } from "./server-details-dialog";
 import { populationPercent, queuedPlayers, serverRegion } from "@/lib/server-display";
 import { wipeScheduleShortLabel } from "@/lib/wipe-schedule-presets";
 import { HomeCardCorners } from "@/components/home/home-card-corners";
+import { NextWipeCountdown } from "@/components/next-wipe-countdown";
 
 export default function Server({
   data,
@@ -20,12 +21,16 @@ export default function Server({
   categoryName,
   tags = [],
   featured = false,
+  busiest = false,
+  showNextWipeCountdown = false,
 }: {
   data: ServerData;
   copyServerAddress: boolean;
   categoryName?: string;
   tags?: ServerTag[];
   featured?: boolean;
+  busiest?: boolean;
+  showNextWipeCountdown?: boolean;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -52,16 +57,11 @@ export default function Server({
     }
   };
 
-  const handleConnect = () => {
-    if (copyServerAddress && connectAddress) {
-      void copyText(connectAddress).catch(() => undefined);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-      return;
-    }
-    if (connectAddress) {
-      window.location.href = `steam://connect/${connectAddress}`;
-    }
+  const handleCopyAddress = () => {
+    if (!connectAddress) return;
+    void copyText(connectAddress).catch(() => undefined);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -115,10 +115,12 @@ export default function Server({
                 </>
               )}
             </div>
-            {featured ? (
+            {busiest || featured ? (
               <div className="absolute left-1/2 top-[0.5px] flex -translate-x-1/2 items-center gap-2">
                 <span className="h-px w-6 bg-[#8b6c32]" />
-                <span className="text-[8px] tracking-[1px] text-[#d6a850]">YOUR FAVOURITE</span>
+                <span className="server-card-badge text-[8px] tracking-[1px] text-[#d6a850]">
+                  {busiest ? "BUSIEST NOW" : "YOUR FAVOURITE"}
+                </span>
                 <span className="h-px w-6 bg-[#8b6c32]" />
               </div>
             ) : null}
@@ -164,6 +166,8 @@ export default function Server({
             </div>
           </div>
 
+          {showNextWipeCountdown ? <NextWipeCountdown data={data} /> : null}
+
           <div className="pt-3 text-[9px] leading-[13.5px]">
             <span className="server-card-muted text-[7px] tracking-[1px] text-[#a5b1bb]">LAST WIPE</span>
             {lastWipe ? (
@@ -183,35 +187,55 @@ export default function Server({
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-[13px]">
-          {data.mapVotes ? (
-            <Link
-              href={`/maps/${data.mapVotes.id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="server-card-muted inline-flex items-center gap-2 text-[9px] leading-[13.5px] text-[#a5b1bb] hover:text-[#eef4fb]"
-            >
-              Map Vote
-              <img src="/images/servers/map-vote.svg" alt="Map vote" className="size-[17px]" />
-            </Link>
-          ) : (
-            <span />
-          )}
-          <button
-            type="button"
-            className="ghost server-card-connect inline-flex items-center gap-2 text-[9px] leading-[13.5px] text-[#d6a850]"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleConnect();
-            }}
-          >
-            {copied ? "Copied" : "Client Connect"}
-            {copied ? (
-              <CheckIcon className="size-[17px] text-[#60c781]" />
+        {data.mapVotes || copyServerAddress ? (
+          <div className="flex items-center justify-between pt-[13px]">
+            {data.mapVotes ? (
+              <Link
+                href={`/maps/${data.mapVotes.id}`}
+                onClick={(e) => e.stopPropagation()}
+                className="server-card-muted inline-flex items-center gap-2 text-[9px] leading-[13.5px] text-[#a5b1bb] hover:text-[#eef4fb]"
+              >
+                Map Vote
+                <img src="/images/servers/map-vote.svg" alt="Map vote" className="size-[17px]" />
+              </Link>
             ) : (
-              <img src="/images/servers/connect.svg" alt="Connect" className="size-[17px]" />
+              <span />
             )}
-          </button>
-        </div>
+            {copyServerAddress ? (
+              <button
+                type="button"
+                className="ghost server-card-muted inline-flex items-center gap-2 text-[9px] leading-[13.5px] text-[#a5b1bb] hover:text-[#eef4fb]"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleCopyAddress();
+                }}
+              >
+                {copied ? "Copied" : "Copy IP"}
+                {copied ? (
+                  <CheckIcon className="size-[17px] text-[#60c781]" />
+                ) : (
+                  <CopyIcon className="size-[14px]" />
+                )}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <a
+          href={connectAddress ? `steam://connect/${connectAddress}` : undefined}
+          className="server-card-connect mt-3 inline-flex h-10 w-full items-center justify-center gap-2 border text-[11px] font-medium tracking-[0.3px] text-[#d6a850] transition-colors hover:bg-[rgba(214,168,80,0.12)]"
+          style={{
+            borderColor: featured ? "rgba(214,168,80,0.55)" : "rgba(186,145,66,0.45)",
+            backgroundColor: "rgba(186,145,66,0.08)",
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!connectAddress) e.preventDefault();
+          }}
+        >
+          <CirclePlayIcon className="size-4 shrink-0" aria-hidden />
+          Connect to server
+        </a>
         <HomeCardCorners color={featured ? "#d6a850" : "#ba9142"} show />
       </article>
     </TooltipProvider>

@@ -1,6 +1,7 @@
 export const HOME_THEME_DEFAULTS = {
   showJoinCommunity: true,
   showServers: true,
+  showMapVotes: true,
   showServerRules: true,
   showTeam: false,
   showHeroPrimaryCta: true,
@@ -54,6 +55,11 @@ export const HOME_THEME_DEFAULTS = {
   serversCardPad: 17,
   serversCardGap: 16,
   serversLimit: 6,
+
+  mapVotesKicker: "NEXT WIPE",
+  mapVotesTitle: "MAP",
+  mapVotesTitleAccent: "VOTES",
+  mapVotesSubtitle: "Vote for the next map on each server. Open a preview to see every option and cast your vote.",
 
   rulesKicker: "FAIR PLAY",
   rulesTitle: "SERVER",
@@ -125,6 +131,7 @@ export type HomeThemeGroupId =
   | "hero"
   | "community"
   | "servers"
+  | "mapVotes"
   | "rules"
   | "team"
   | "look";
@@ -144,6 +151,7 @@ export const HOME_THEME_GROUPS: { id: HomeThemeGroupId; label: string; descripti
   { id: "hero", label: "Hero", description: "Welcome title, subtitle, and top buttons." },
   { id: "community", label: "Community", description: "Discord block and avatar grid." },
   { id: "servers", label: "Server cards", description: "Server cards: fill, corners, type, bar, columns." },
+  { id: "mapVotes", label: "Map votes", description: "Open map vote previews on the home page." },
   { id: "rules", label: "Rules card", description: "Accordion card: copy, fill, border, corners, hover." },
   { id: "team", label: "Team cards", description: "Staff cards: fill, corners, avatar, columns, hover." },
   { id: "look", label: "Buttons & type", description: "Shared gold, titles, and button colors." },
@@ -152,6 +160,7 @@ export const HOME_THEME_GROUPS: { id: HomeThemeGroupId; label: string; descripti
 export const HOME_THEME_FIELDS: HomeThemeField[] = [
   { key: "showJoinCommunity", label: "Show community", group: "visibility", type: "toggle" },
   { key: "showServers", label: "Show servers", group: "visibility", type: "toggle" },
+  { key: "showMapVotes", label: "Show map votes", group: "visibility", type: "toggle" },
   { key: "showServerRules", label: "Show rules", group: "visibility", type: "toggle" },
   { key: "showTeam", label: "Show team", group: "visibility", type: "toggle" },
   { key: "showHeroPrimaryCta", label: "Show Visit Store button", group: "visibility", type: "toggle" },
@@ -226,6 +235,11 @@ export const HOME_THEME_FIELDS: HomeThemeField[] = [
   { key: "serversCardPad", label: "Card padding", hint: "8–40 px", group: "servers", type: "number" },
   { key: "serversCardGap", label: "Gap between cards", hint: "4–40 px", group: "servers", type: "number" },
   { key: "serversLimit", label: "Cards on home", hint: "1–12", group: "servers", type: "number" },
+
+  { key: "mapVotesKicker", label: "Map votes kicker", group: "mapVotes", type: "text" },
+  { key: "mapVotesTitle", label: "Map votes title", group: "mapVotes", type: "text" },
+  { key: "mapVotesTitleAccent", label: "Map votes gold words", group: "mapVotes", type: "text" },
+  { key: "mapVotesSubtitle", label: "Map votes subtitle", group: "mapVotes", type: "textarea" },
 
   { key: "rulesKicker", label: "Rules kicker", group: "rules", type: "text" },
   { key: "rulesTitle", label: "Rules title", group: "rules", type: "text" },
@@ -347,6 +361,7 @@ export function featuresFromHomeTheme(theme: HomeTheme) {
     showJoinCommunity: theme.showJoinCommunity,
     showServerRules: theme.showServerRules,
     showServers: theme.showServers,
+    showMapVotes: theme.showMapVotes,
     showTeam: theme.showTeam,
   };
 }

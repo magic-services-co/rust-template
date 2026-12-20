@@ -11,6 +11,8 @@ export type SiteSettings = {
   steamGroupId?: string | null;
   steamGroupUrl?: string | null;
   copyServerAddress?: boolean;
+  showNextWipeCountdown?: boolean;
+  showHomeMapVotes?: boolean;
   serversUseTags?: boolean;
   serversAlign?: "ltr" | "center" | "rtl";
   showAdaptiveCurrencyOnStorefront?: boolean;

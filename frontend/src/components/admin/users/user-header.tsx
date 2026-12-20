@@ -335,23 +335,23 @@ export default function UserHeader({ user }: { user: User }) {
     };
 
     return (
-        <Card className="flex flex-col justify-between gap-2 overflow-visible xl:flex-row">
+        <Card className="flex min-w-0 flex-col justify-between gap-2 overflow-hidden xl:flex-row">
             <CardHeader className='min-w-0 flex-1 p-4'>
-                <div className="flex h-full min-w-0 items-center space-x-4">
+                <div className="flex h-full min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center">
                     <Link
                         href={`https://steamcommunity.com/profiles/${user.steamId}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className='group shrink-0 overflow-hidden rounded-full'
                     >
-                        <Avatar className="h-28 w-28 border-4 border-primary/10 duration-300 group-hover:border-primary/30">
+                        <Avatar className="h-20 w-20 border-4 border-primary/10 duration-300 group-hover:border-primary/30 sm:h-28 sm:w-28">
                             <AvatarImage className="group-hover:scale-110 duration-300" src={user.image || ''} alt={user.name || ''} />
                             <AvatarFallback className="group-hover:scale-110 duration-300">{user.name?.slice(0, 2).toUpperCase() || ''}</AvatarFallback>
                         </Avatar>
                     </Link>
-                    <div className="min-w-0 space-y-1.5">
-                        <div className="space-x-2 text-3xl font-bold flex items-center flex-wrap gap-2">
-                            <span>{user.name || ''}</span>
+                    <div className="min-w-0 w-full space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2 text-2xl font-bold sm:text-3xl">
+                            <span className="min-w-0 break-words">{user.name || ''}</span>
                             {(() => {
                                 type RoleItem = UserRole | { id: string; name: string; color?: string | null };
                                 const normalize = (r: RoleItem): UserRole =>
@@ -412,7 +412,7 @@ export default function UserHeader({ user }: { user: User }) {
                                 }
                             />
                         </div>
-                        <div className="flex flex-row gap-4 text-sm">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                             <TooltipProvider>
                                 <Tooltip>
                                     <TooltipTrigger asChild>
@@ -450,7 +450,7 @@ export default function UserHeader({ user }: { user: User }) {
                                 </TooltipProvider>
                             )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                             <CopyableIconButton
                                 icon={<SteamIcon className='h-4 w-4' />}
                                 value={typeof user.steamId === 'string' ? user.steamId : ''}
@@ -552,7 +552,7 @@ export default function UserHeader({ user }: { user: User }) {
                                     </div>
                                 </div>
                             ) : (null)}
-                            <div className="ml-4">
+                            <div className="sm:ml-4">
                                 <div className="flex gap-2 items-center">
                                     <SteamIcon className='h-4 w-4' />
                                     <span className='text-sm'>Steam Group</span>
@@ -578,7 +578,7 @@ export default function UserHeader({ user }: { user: User }) {
                     </div>
                 </div>
             </CardHeader>
-            <CardContent className='p-4 grid grid-cols-2 gap-2 items-start'>
+            <CardContent className='grid min-w-0 grid-cols-1 items-start gap-2 p-4 sm:grid-cols-2 xl:w-auto xl:shrink-0'>
                 <Link
                     href={`https://www.battlemetrics.com/rcon/players?filter[search]=${user.steamId}`}
                     target="_blank"
@@ -587,7 +587,8 @@ export default function UserHeader({ user }: { user: User }) {
                         buttonVariants({
                             variant: 'secondary',
                             size: 'sm'
-                        })
+                        }),
+                        "w-full justify-start"
                     )}
                 >
                     <ExternalLink className='mr-2' size={18} />
@@ -601,7 +602,8 @@ export default function UserHeader({ user }: { user: User }) {
                         buttonVariants({
                             variant: 'secondary',
                             size: 'sm'
-                        })
+                        }),
+                        "w-full justify-start"
                     )}
                 >
                     <ExternalLink className='mr-2' size={18} />
@@ -612,6 +614,7 @@ export default function UserHeader({ user }: { user: User }) {
                         <Button
                             variant="destructive"
                             size="sm"
+                            className="w-full justify-start"
                         >
                             {user.isBanned ? (
                                 <>
@@ -671,7 +674,7 @@ export default function UserHeader({ user }: { user: User }) {
                             size="sm"
                             variant="secondary"
                             type="button"
-                            className="w-fit md:w-full justify-start"
+                            className="w-full justify-start"
                             disabled={syncDiscordMutation.isPending}
                         >
                             <RefreshCw className={cn("mr-2 h-4 w-4", syncDiscordMutation.isPending && "animate-spin")} />
@@ -697,7 +700,7 @@ export default function UserHeader({ user }: { user: User }) {
                             size="sm"
                             variant="secondary"
                             type="button"
-                            className="w-fit md:w-full justify-start"
+                            className="w-full justify-start"
                             disabled={recheckPaynowMutation.isPending}
                         >
                             <RefreshCw className={cn("mr-2 h-4 w-4", recheckPaynowMutation.isPending && "animate-spin")} />
@@ -722,6 +725,7 @@ export default function UserHeader({ user }: { user: User }) {
                         <Button
                             variant="destructive"
                             size="sm"
+                            className="w-full justify-start"
                         >
                             <Trash2 className="mr-2 h-4 w-4" />
                             Delete User
@@ -780,7 +784,7 @@ function CopyableIconButton({ icon, value, label, onCopy, copiedField }: Copyabl
     return (
         <Button
             variant="ghost"
-            className="h-full flex-col cursor-help"
+            className="h-full max-w-full flex-col cursor-help"
             onClick={handleClick}
             disabled={!value}
         >
@@ -792,7 +796,7 @@ function CopyableIconButton({ icon, value, label, onCopy, copiedField }: Copyabl
                 )}
                 {label}
             </div>
-            <span className="text-sm text-muted-foreground">{value ? value : 'Not Linked'}</span>
+            <span className="max-w-full truncate text-sm text-muted-foreground">{value ? value : 'Not Linked'}</span>
         </Button>
     );
 }

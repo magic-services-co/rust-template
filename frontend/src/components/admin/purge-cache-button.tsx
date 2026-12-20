@@ -13,7 +13,7 @@ export function PurgeCacheButton() {
       type="button"
       variant="outline"
       size="sm"
-      className="ml-auto mr-4"
+      className="ml-auto mr-4 shrink-0"
       disabled={pending}
       onClick={() => {
         startTransition(async () => {

@@ -154,6 +154,7 @@ export function ServerTagsSettings() {
     const siteSettings = useSiteSettings()
     const useTags = siteSettings.data?.serversUseTags === true
     const align = serverAlign(siteSettings.data?.serversAlign)
+    const showNextWipeCountdown = siteSettings.data?.showNextWipeCountdown !== false
 
     const saveMode = useMutation({
         mutationFn: async (next: boolean) => {
@@ -191,6 +192,24 @@ export function ServerTagsSettings() {
         onError: (error: Error) => toast.error(error.message),
     })
 
+    const saveNextWipeCountdown = useMutation({
+        mutationFn: async (next: boolean) => {
+            const response = await fetch(backendApi("admin/site-settings"), {
+                method: "PATCH",
+                credentials: "include",
+                headers: authHeaders(true),
+                body: JSON.stringify({ showNextWipeCountdown: next }),
+            })
+            if (!response.ok) throw new Error("Could not save the next wipe countdown option")
+            return response.json()
+        },
+        onSuccess: (_data, next) => {
+            queryClient.invalidateQueries({ queryKey: siteSettingsQueryKey })
+            toast.success(next ? "Home page server cards now show the next wipe countdown" : "Next wipe countdown hidden on server cards")
+        },
+        onError: (error: Error) => toast.error(error.message),
+    })
+
     return (
         <section className="rounded-md border border-border/15 p-4 space-y-4">
             <div className="flex items-start justify-between gap-4">
@@ -204,6 +223,19 @@ export function ServerTagsSettings() {
                     checked={useTags}
                     disabled={siteSettings.isLoading || saveMode.isPending}
                     onCheckedChange={(checked) => saveMode.mutate(checked)}
+                />
+            </div>
+            <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                    <h2 className="text-sm font-semibold">Show next wipe countdown</h2>
+                    <p className="text-xs text-muted-foreground max-w-xl">
+                        Each home page server card shows a live countdown such as “Next wipe in 1d 4h”. The time comes from BattleMetrics when it has a next wipe, otherwise from the wipe schedule on that server.
+                    </p>
+                </div>
+                <Switch
+                    checked={showNextWipeCountdown}
+                    disabled={siteSettings.isLoading || saveNextWipeCountdown.isPending}
+                    onCheckedChange={(checked) => saveNextWipeCountdown.mutate(checked)}
                 />
             </div>
             <div className="max-w-sm space-y-2">

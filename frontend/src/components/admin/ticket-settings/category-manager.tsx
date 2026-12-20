@@ -30,9 +30,10 @@ interface Category extends FormValues {
 
 
 export const fieldSchema = z.object({
+    id: z.union([z.string(), z.number()]).optional(),
     label: z.string().min(1, 'Label is required'),
     key: z.string().min(1, 'Key is required'),
-    type: z.enum(['string', 'number', 'boolean', 'enum', 'date', 'textarea', 'players', 'server', 'server-grid', 'players-grid']),
+    type: z.enum(['string', 'url', 'number', 'boolean', 'enum', 'date', 'textarea', 'players', 'server', 'server-grid', 'players-grid']),
     required: z.boolean().default(false),
     options: z.object({
         description: z.string().nullable().optional(),

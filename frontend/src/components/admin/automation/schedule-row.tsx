@@ -79,6 +79,9 @@ export function ScheduleRow({
                         {automation.lastRunStatus === 'failed' && (
                             <p className="text-xs text-destructive">Failed</p>
                         )}
+                        {automation.lastRunStatus === 'running' && (
+                            <p className="text-xs text-muted-foreground">Running</p>
+                        )}
                     </div>
                     <div>
                         <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Next run</p>

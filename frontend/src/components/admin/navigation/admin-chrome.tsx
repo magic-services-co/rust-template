@@ -20,20 +20,24 @@ export function AdminChrome({ children }: { children: ReactNode }) {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
-        <header className="flex h-16 w-full shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
-          <div className="flex items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
-            <Suspense fallback={<div>Loading...</div>}>
-              <DynamicBreadcrumbs />
-            </Suspense>
-            <Separator orientation="vertical" className="mx-2 h-4" />
-            <AdminReleaseBadge />
+      <SidebarInset className="min-w-0 overflow-x-hidden">
+        <header className="flex h-16 w-full min-w-0 shrink-0 items-center gap-2 overflow-hidden transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
+          <div className="flex min-w-0 flex-1 items-center gap-2 px-4">
+            <SidebarTrigger className="-ml-1 shrink-0" />
+            <Separator orientation="vertical" className="mr-2 h-4 shrink-0" />
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <Suspense fallback={<div>Loading...</div>}>
+                <DynamicBreadcrumbs />
+              </Suspense>
+            </div>
+            <Separator orientation="vertical" className="mx-2 hidden h-4 shrink-0 sm:block" />
+            <div className="shrink-0">
+              <AdminReleaseBadge />
+            </div>
           </div>
           <PurgeCacheButton />
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-4 py-6">{hosted}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-x-hidden p-4 py-6">{hosted}</div>
       </SidebarInset>
     </SidebarProvider>
   )

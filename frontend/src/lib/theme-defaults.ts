@@ -26,6 +26,7 @@ const defaultFeatures = {
   showJoinCommunity: true,
   showServerRules: true,
   showServers: true,
+  showMapVotes: true,
   showTeam: true,
 };
 

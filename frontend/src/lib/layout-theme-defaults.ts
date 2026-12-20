@@ -19,7 +19,7 @@ export const LAYOUT_THEME_DEFAULTS = {
   borderRadius: "0.5rem",
   spacing: "1rem",
   backgroundOpacity: 10,
-  backgroundImage: "/images/legal-hero.png",
+  backgroundImage: "/images/legal-hero.webp",
   logoImage: "/images/logo.png",
   faviconImage: "/favicon.ico",
   background: "216 38% 2.5%",

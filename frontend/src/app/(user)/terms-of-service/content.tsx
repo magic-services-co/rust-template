@@ -135,7 +135,7 @@ export default function Content({
         className="pointer-events-none absolute inset-x-0 top-0 h-[570px] overflow-hidden opacity-[0.54]"
       >
         <img
-          src="/images/legal-hero.png"
+          src="/images/legal-hero.webp"
           alt="Site background"
           className="h-[216%] w-full max-w-none object-cover object-top"
         />

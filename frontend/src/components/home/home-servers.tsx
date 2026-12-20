@@ -7,7 +7,7 @@ import { useSiteSettings } from "@/hooks/use-site-settings";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { HomeCardCorners } from "@/components/home/home-card-corners";
-import { compareServersByRankThenPlayers, serverAlign } from "@/lib/server-display";
+import { busiestServerIds, compareServersByRankThenPlayers, serverAlign } from "@/lib/server-display";
 import { cn } from "@/lib/utils";
 
 interface HomeServersProps {
@@ -44,7 +44,7 @@ export default function HomeServers({
         return (
             <div className="home-servers-grid">
                 {[...Array(Math.min(6, limit))].map((_, i) => (
-                    <Skeleton key={i} className="h-[211px] w-full" />
+                    <Skeleton key={i} className="h-[263px] w-full" />
                 ))}
             </div>
         );
@@ -66,13 +66,14 @@ export default function HomeServers({
 
     const topServers = sortedServers.slice(0, limit);
     const hasMoreServers = sortedServers.length > limit;
+    const busiestIds = busiestServerIds(allServers);
 
     return (
         <div className="relative">
             <div className={cn("home-servers-grid", align === "center" && "align-center", align === "rtl" && "align-rtl")}>
                 {topServers.length === 0 ? (
                     <ServerCardWrap>
-                        <article className="server-card relative flex min-h-[211px] flex-col items-center justify-center overflow-visible border p-[17px]">
+                        <article className="server-card relative flex min-h-[263px] flex-col items-center justify-center overflow-visible border p-[17px]">
                             <p className="server-card-muted text-center text-[13px]">No servers to show yet.</p>
                             <HomeCardCorners color="var(--home-servers-corner, #ba9142)" show />
                         </article>
@@ -86,6 +87,8 @@ export default function HomeServers({
                                 categoryName={server.categoryName}
                                 tags={server.tags}
                                 featured={useTags && index === 0}
+                                busiest={busiestIds.has(server.id)}
+                                showNextWipeCountdown={siteSettings.data?.showNextWipeCountdown !== false}
                             />
                         </ServerCardWrap>
                     ))

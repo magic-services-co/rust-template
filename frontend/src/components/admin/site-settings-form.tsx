@@ -33,6 +33,8 @@ const siteSettingsSchema = z.object({
     steamGroupId: z.string().optional(),
     steamGroupUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
     copyServerAddress: z.boolean().optional(),
+    showNextWipeCountdown: z.boolean().optional(),
+    showHomeMapVotes: z.boolean().optional(),
     showAdaptiveCurrencyOnStorefront: z.boolean().optional(),
     mapGridRetentionDays: z.number().int().min(1).nullable().optional(),
 })
@@ -47,6 +49,8 @@ function toFormValues(data: SiteSettings | null | undefined): SiteSettingsFormVa
         steamGroupId: data?.steamGroupId ?? "",
         steamGroupUrl: data?.steamGroupUrl ?? "",
         copyServerAddress: data?.copyServerAddress ?? false,
+        showNextWipeCountdown: data?.showNextWipeCountdown ?? true,
+        showHomeMapVotes: data?.showHomeMapVotes ?? true,
         showAdaptiveCurrencyOnStorefront: data?.showAdaptiveCurrencyOnStorefront ?? true,
         mapGridRetentionDays: data?.mapGridRetentionDays ?? null,
     }
@@ -211,6 +215,50 @@ export function SiteSettingsForm() {
                                         <FormControl>
                                             <Switch
                                                 checked={field.value}
+                                                onCheckedChange={field.onChange}
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="showNextWipeCountdown"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                                        <div className="space-y-0.5">
+                                            <FormLabel className="text-base">
+                                                Show next wipe countdown
+                                            </FormLabel>
+                                            <FormDescription>
+                                                Show a live countdown to the next wipe on each home page server card. Uses BattleMetrics next wipe when available, otherwise the wipe schedule set on the server.
+                                            </FormDescription>
+                                        </div>
+                                        <FormControl>
+                                            <Switch
+                                                checked={field.value ?? true}
+                                                onCheckedChange={field.onChange}
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="showHomeMapVotes"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                                        <div className="space-y-0.5">
+                                            <FormLabel className="text-base">
+                                                Show map votes on the home page
+                                            </FormLabel>
+                                            <FormDescription>
+                                                When a vote is open, the home page shows one preview per server with the map images and current vote counts. The section stays hidden when no vote is open.
+                                            </FormDescription>
+                                        </div>
+                                        <FormControl>
+                                            <Switch
+                                                checked={field.value ?? true}
                                                 onCheckedChange={field.onChange}
                                             />
                                         </FormControl>

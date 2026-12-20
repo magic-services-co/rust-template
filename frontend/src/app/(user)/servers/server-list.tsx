@@ -34,7 +34,7 @@ export default function ServerList({ serverTheme }: ServerListProps) {
                         <div className="h-10 w-48 bg-white/5" />
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                             {[1, 2, 3].map((server) => (
-                                <div key={server} className="h-[250px] border border-white/10 bg-white/[0.03]" />
+                                <div key={server} className="h-[302px] border border-white/10 bg-white/[0.03]" />
                             ))}
                         </div>
                     </section>
@@ -118,6 +118,7 @@ export default function ServerList({ serverTheme }: ServerListProps) {
                                     categoryName={category.name}
                                     tags={server.tags}
                                     featured={server.id === featuredId}
+                                    showNextWipeCountdown={siteSettings.data?.showNextWipeCountdown !== false}
                                 />
                             ))}
                         </div>

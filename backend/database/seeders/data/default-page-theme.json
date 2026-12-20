@@ -19,7 +19,7 @@
       "hero": {
         "height": "570px",
         "backgroundType": "image",
-        "backgroundImage": "/images/legal-hero.png",
+        "backgroundImage": "/images/legal-hero.webp",
         "overlayColor": "rgba(5, 7, 10, 0.78)",
         "overlayOpacity": 0.54,
         "textAlignment": "left",

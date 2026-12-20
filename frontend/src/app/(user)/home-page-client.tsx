@@ -7,6 +7,7 @@ import Team, { type TeamMember } from "@/components/home/team";
 import { DiscordIcon } from "@/components/icons";
 import { DiscordUserCount } from "@/components/DiscordUserCount";
 import HomeServers from "@/components/home/home-servers";
+import HomeMapVotes from "@/components/home/home-map-votes";
 import { SupportPageShell } from "@/components/support/support-page-shell";
 import { useHomeTheme } from "@/hooks/use-home-theme";
 import { useSiteSettings } from "@/hooks/use-site-settings";
@@ -18,7 +19,7 @@ import type { HomeTheme } from "@/lib/home-theme-defaults";
 type ThemeLike = Record<string, unknown> | null | undefined;
 type SiteSettingsLike = { name?: string; discordInvite?: string | null } | null | undefined;
 type PageSettingsLike = {
-  features?: { showJoinCommunity?: boolean; showServerRules?: boolean; showServers?: boolean; showTeam?: boolean };
+  features?: { showJoinCommunity?: boolean; showServerRules?: boolean; showServers?: boolean; showMapVotes?: boolean; showTeam?: boolean };
   featureSettings?: { serverRules?: { rules?: Rule[] }; team?: { members?: TeamMember[] } };
   home?: Record<string, unknown>;
 };
@@ -372,6 +373,16 @@ export function HomePageClient({ siteSettings, settings, teamMembersWithRoles }:
               />
             </div>
           </section>
+        ) : null}
+
+        {t.showMapVotes ? (
+          <HomeMapVotes
+            kicker={t.mapVotesKicker}
+            title={t.mapVotesTitle}
+            titleAccent={t.mapVotesTitleAccent}
+            subtitle={t.mapVotesSubtitle}
+            accentColor={t.titleAccentColor}
+          />
         ) : null}
 
         {t.showServerRules ? (

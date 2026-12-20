@@ -51,3 +51,28 @@ export function populationPercent(players: number, maxPlayers: number): number {
   const max = maxPlayers || 1;
   return Math.min(100, (100 * (players || 0)) / max);
 }
+
+function serverLooksOnline(status?: string): boolean {
+  const value = (status || "").toLowerCase();
+  return value !== "offline" && value !== "dead";
+}
+
+export function busiestServerIds<T extends {
+  id: string;
+  attributes: { players?: number; status?: string };
+}>(servers: T[]): Set<string> {
+  let maxPlayers = 0;
+  for (const server of servers) {
+    if (!serverLooksOnline(server.attributes.status)) continue;
+    const players = server.attributes.players || 0;
+    if (players > maxPlayers) maxPlayers = players;
+  }
+  if (maxPlayers <= 0) return new Set();
+
+  const ids = new Set<string>();
+  for (const server of servers) {
+    if (!serverLooksOnline(server.attributes.status)) continue;
+    if ((server.attributes.players || 0) === maxPlayers) ids.add(server.id);
+  }
+  return ids;
+}

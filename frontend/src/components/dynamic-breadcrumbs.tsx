@@ -12,12 +12,19 @@ import {
 } from "@/components/ui/breadcrumb"
 import { useNavlinks } from '@/hooks/store/use-storefront'
 import { searchParamsBreadcrumbsMap } from '@/config/breadcrumbs'
+import { cn } from '@/lib/utils'
 
 type NavLink = {
     node_id: string
     name: string
     tag_slug: string
     children: NavLink[]
+}
+
+type Crumb = {
+    name: string
+    path: string
+    capitalize?: boolean
 }
 
 const findNavLinkBySlug = (navLinks: NavLink[], slug: string): NavLink | null => {
@@ -97,52 +104,50 @@ export default function DynamicBreadcrumbs() {
     }
 
     const searchParamsBreadcrumbs = getSearchParamsBreadcrumbs()
+    const tab = searchParams.get("tab")
+    const items: Crumb[] = [
+        { name: "Home", path: "/" },
+        ...breadcrumbs.map((crumb) => ({ ...crumb, capitalize: true })),
+        ...searchParamsBreadcrumbs,
+        ...(tab
+            ? [{
+                name: tab in tabMappings
+                    ? tabMappings[tab as keyof typeof tabMappings]
+                    : formatBreadcrumbName(tab),
+                path: `${pathname}?tab=${tab}`,
+                capitalize: true,
+            }]
+            : []),
+    ]
 
     return (
-        <Breadcrumb>
-            <BreadcrumbList>
-                <BreadcrumbItem>
-                    <BreadcrumbLink href="/">Home</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                {breadcrumbs.map((crumb, index) => (
-                    <React.Fragment key={crumb.path}>
-                        <BreadcrumbItem>
-                            {index === breadcrumbs.length - 1 && !searchParams.has("tab") ? (
-                                <BreadcrumbPage className="capitalize">{formatBreadcrumbName(crumb.name)}</BreadcrumbPage>
-                            ) : (
-                                <BreadcrumbLink href={crumb.path} className="capitalize">
-                                    {formatBreadcrumbName(crumb.name)}
-                                </BreadcrumbLink>
-                            )}
-                        </BreadcrumbItem>
-                        {index < breadcrumbs.length - 1 && <BreadcrumbSeparator />}
-                    </React.Fragment>
-                ))}
-                {searchParamsBreadcrumbs.map((crumb, index) => (
-                    <React.Fragment key={crumb.path}>
-                        <BreadcrumbSeparator />
-                        <BreadcrumbItem>
-                            <BreadcrumbPage>{formatBreadcrumbName(crumb.name)}</BreadcrumbPage>
-                        </BreadcrumbItem>
-                    </React.Fragment>
-                ))}
-                {searchParams.has("tab") ? (
-                    <>
-                        <BreadcrumbSeparator />
-                        <BreadcrumbItem>
-                            <BreadcrumbPage className='capitalize'>
-                                {(() => {
-                                    const tab = searchParams.get("tab") ?? "";
-                                    if (tab in tabMappings) {
-                                        return tabMappings[tab as keyof typeof tabMappings];
-                                    }
-                                    return formatBreadcrumbName(tab);
-                                })()}
-                            </BreadcrumbPage>
-                        </BreadcrumbItem>
-                    </>
-                ) : null}
+        <Breadcrumb className="min-w-0 max-w-full">
+            <BreadcrumbList className="min-w-0 flex-nowrap overflow-hidden">
+                {items.map((crumb, index) => {
+                    const isLast = index === items.length - 1
+                    const label = formatBreadcrumbName(crumb.name)
+                    return (
+                        <React.Fragment key={`${crumb.path}-${index}`}>
+                            {index > 0 ? (
+                                <BreadcrumbSeparator className="hidden shrink-0 sm:block" />
+                            ) : null}
+                            <BreadcrumbItem className={cn("min-w-0", isLast ? "overflow-hidden" : "hidden shrink-0 sm:inline-flex")}>
+                                {isLast ? (
+                                    <BreadcrumbPage
+                                        className={cn("block truncate", crumb.capitalize && "capitalize")}
+                                        title={label}
+                                    >
+                                        {label}
+                                    </BreadcrumbPage>
+                                ) : (
+                                    <BreadcrumbLink href={crumb.path} className={cn(crumb.capitalize && "capitalize")}>
+                                        {label}
+                                    </BreadcrumbLink>
+                                )}
+                            </BreadcrumbItem>
+                        </React.Fragment>
+                    )
+                })}
             </BreadcrumbList>
         </Breadcrumb>
     )

@@ -6,7 +6,7 @@ export type { FormValues }
 
 type CategoryFormControl = Control<z.input<typeof formSchema>, any, FormValues>
 
-export type FieldType = 'string' | 'number' | 'boolean' | 'enum' | 'date' | 'textarea' | 'players' | 'server' | 'server-grid' | 'players-grid'
+export type FieldType = 'string' | 'url' | 'number' | 'boolean' | 'enum' | 'date' | 'textarea' | 'players' | 'server' | 'server-grid' | 'players-grid'
 
 export interface SortableFieldProps {
     id: string

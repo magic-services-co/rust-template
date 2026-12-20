@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { SortableStep } from './sortable-step'
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { arrayMove, SortableContext, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -118,7 +118,39 @@ export function EditCategoryForm({ category }: EditCategoryFormProps) {
         },
     });
 
-    const onDragEnd = (event: DragEndEvent) => { 
+    const onDragEnd = (event: DragEndEvent) => {
+        const { active, over } = event
+        if (!over || active.id === over.id) return
+
+        const activeId = active.id.toString()
+        const overId = over.id.toString()
+
+        if (activeId.startsWith('step-') && overId.startsWith('step-')) {
+            const oldIndex = steps.findIndex(step => `step-${step.id}` === activeId)
+            const newIndex = steps.findIndex(step => `step-${step.id}` === overId)
+            if (oldIndex < 0 || newIndex < 0) return
+            methods.setValue('steps', arrayMove(methods.getValues('steps'), oldIndex, newIndex), { shouldDirty: true })
+            return
+        }
+
+        const [activeStepIndex, activeFieldIndex] = activeId.split('-').map(Number)
+        const [overStepIndex, overFieldIndex] = overId.split('-').map(Number)
+        if (!Number.isInteger(activeStepIndex) || !Number.isInteger(overStepIndex) || activeStepIndex !== overStepIndex) {
+            return
+        }
+
+        const currentSteps = methods.getValues('steps').map(step => ({
+            ...step,
+            fields: [...step.fields],
+        }))
+        const stepFields = currentSteps[activeStepIndex]?.fields
+        if (!stepFields || !Number.isInteger(activeFieldIndex) || activeFieldIndex < 0 || activeFieldIndex >= stepFields.length) {
+            return
+        }
+
+        const targetIndex = Number.isInteger(overFieldIndex) ? overFieldIndex : stepFields.length - 1
+        currentSteps[activeStepIndex].fields = arrayMove(stepFields, activeFieldIndex, targetIndex)
+        methods.setValue('steps', currentSteps, { shouldDirty: true })
     }
 
     const onSubmit = (data: FormValues) => {

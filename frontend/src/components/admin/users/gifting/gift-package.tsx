@@ -63,7 +63,7 @@ export function GiftPackage({ customerId, steamId }: { customerId: string; steam
   return (
     <Dialog open={isOpen} onOpenChange={(open) => setTimeout(() => handleOpenChange(open), 0)}>
       <span
-        className="inline-block"
+        className="block w-full min-w-0"
         role="button"
         tabIndex={0}
         onClick={(e) => {
@@ -84,7 +84,7 @@ export function GiftPackage({ customerId, steamId }: { customerId: string; steam
           }
         }}
       >
-        <Button size="sm" variant="secondary" type="button" className="w-fit md:w-full justify-start">
+        <Button size="sm" variant="secondary" type="button" className="w-full justify-start">
           <Package className="mr-2 h-4 w-4" />
           Gift Package
         </Button>

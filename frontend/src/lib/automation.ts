@@ -77,6 +77,19 @@ export async function deleteAutomation(id: string): Promise<void> {
     }
 }
 
+async function fetchAutomation(id: string): Promise<ServerAutomation> {
+    const res = await fetch(backendApi(`admin/automations/${encodeURIComponent(id)}`), {
+        credentials: 'include',
+        headers: authHeaders(),
+    })
+    if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        throw new Error((json as { error?: string }).error || 'Failed to load automation')
+    }
+    const data = await res.json()
+    return data.automation as ServerAutomation
+}
+
 export async function runAutomationNow(id: string): Promise<ServerAutomation> {
     const res = await fetch(backendApi(`admin/automations/${encodeURIComponent(id)}/run`), {
         method: 'POST',
@@ -88,7 +101,19 @@ export async function runAutomationNow(id: string): Promise<ServerAutomation> {
         throw new Error((json as { error?: string }).error || 'Automation run failed')
     }
     const data = await res.json()
-    return data.automation as ServerAutomation
+    let automation = data.automation as ServerAutomation
+    const started = Date.now()
+    while (automation.lastRunStatus === 'running' && Date.now() - started < 15 * 60 * 1000) {
+        await new Promise((resolve) => setTimeout(resolve, 2000))
+        automation = await fetchAutomation(id)
+    }
+    if (automation.lastRunStatus === 'running') {
+        throw new Error('The run is still going. Refresh this page in a minute to see the result.')
+    }
+    if (automation.lastRunStatus === 'failed') {
+        throw new Error(automation.lastRunError || 'Automation run failed')
+    }
+    return automation
 }
 
 export async function fetchMapVotesForServer(serverId: string): Promise<MapVoteSummary[]> {

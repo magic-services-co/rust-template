@@ -87,6 +87,7 @@ const pageThemeSchema = z.object({
       showJoinCommunity: z.boolean(),
       showServerRules: z.boolean(),
       showServers: z.boolean(),
+      showMapVotes: z.boolean().optional(),
       showTeam: z.boolean(),
     }).optional(),
     featureSettings: z.object({
@@ -1217,6 +1218,26 @@ export function PageThemeSettings() {
                           <FormControl>
                             <Switch
                               checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="settings.features.showMapVotes"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base">Map Votes Section</FormLabel>
+                            <div className="text-sm text-muted-foreground">
+                              Show or hide open map vote previews on the home page. The section stays hidden when no vote is open.
+                            </div>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value ?? true}
                               onCheckedChange={field.onChange}
                             />
                           </FormControl>

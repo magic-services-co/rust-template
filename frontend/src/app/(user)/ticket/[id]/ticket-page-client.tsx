@@ -20,8 +20,10 @@ export function TicketPageClient({
 
   return (
     <SupportThemeProvider serverTheme={theme}>
-      <SupportPageShell theme={theme}>
-        <TicketView ticketId={ticketId} currentUser={currentUser} serverTheme={theme} />
+      <SupportPageShell theme={theme} padded={false}>
+        <div className="support-ticket-page" style={{ paddingTop: 157 }}>
+          <TicketView ticketId={ticketId} currentUser={currentUser} serverTheme={theme} />
+        </div>
       </SupportPageShell>
     </SupportThemeProvider>
   )
