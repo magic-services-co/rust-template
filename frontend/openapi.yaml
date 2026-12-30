@@ -839,8 +839,8 @@ paths:
   /admin/user-count:
     get:
       tags: [Admin - Users]
-      summary: Get user count
-      description: Get total user count with optional filters
+      summary: Get linked user count
+      description: Count users who have both a Steam ID and a Discord ID. The linking bot shows this number as {USERS_AMOUNT} in its status.
       security:
         - SessionAuth: []
         - ApiKeyAuth: []

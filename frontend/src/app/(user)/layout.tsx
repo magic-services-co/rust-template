@@ -43,7 +43,7 @@ export default async function UserLayout({ children }: { children: ReactNode }) 
     fetch(backendApi("license/status"), {
       headers: pageHeaders,
       cache: "no-store",
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(15000),
     }).catch(() => null),
     getPublicChrome(),
     fetch(backendApi("addons"), {

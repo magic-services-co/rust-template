@@ -1,12 +1,12 @@
 {
-  "version": "2.1.9",
-  "releasedAt": "2026-10-26",
+  "version": "2.1.10",
+  "releasedAt": "2026-12-30",
   "notes": [
-    "Reloading MagicCore no longer strips Harmony patches that belong to other plugins."
+    "Players keep their in-game groups when the website cannot return their roles."
   ],
   "added": [],
   "changed": [
-    "Unload removes only the patches MagicCore applied."
+    "A failed or unreadable role lookup leaves the player's existing groups unchanged and logs a warning."
   ],
   "removed": []
 }

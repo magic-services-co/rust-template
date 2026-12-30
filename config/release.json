@@ -1,19 +1,27 @@
 {
-  "version": "2.3.68",
+  "version": "2.3.69",
   "releasedAt": "2026-12-30",
   "notes": [
-    "Prepare weekly wipe can mix several map sizes in one vote and require monuments such as Launch Site or Excavator.",
-    "Monthly force wipes can use RustMaps staging maps. The prep tries again daily until RustMaps opens staging, then opens the vote.",
-    "When nobody votes, the wipe can use the map with the most monuments, optionally of a preferred size."
+    "MagicCore 2.1.10 (Harmony) and 1.0.2 (Oxide) keep players' in-game groups when the website cannot return their roles.",
+    "Leaderboard stats sent by MagicCore are counted once. Stats recorded before this update are unchanged.",
+    "Public API responses no longer include RCON details, or players' email addresses and Discord IDs.",
+    "The linking bot's {USERS_AMOUNT} counts only users with both Steam and Discord linked.",
+    "Prepare weekly wipe can mix several map sizes, require monuments, and use RustMaps staging maps for force wipes. When nobody votes, the map with the most monuments can win."
   ],
   "added": [
-    "List of map sizes and counts on Prepare weekly wipe.",
-    "Required monuments on Prepare weekly wipe, with a set number of tries per map.",
-    "Staging maps switch for the monthly force wipe, with daily retries and a Waiting status.",
+    "Steam ID on the public bans list.",
+    "List of map sizes and counts, required monuments, and a force wipe staging switch on Prepare weekly wipe.",
     "Most monuments option with a preferred size for votes that get no votes."
   ],
   "changed": [
-    "Turning a schedule off or on from the list keeps its weekly repeat."
+    "MagicCore skips the group sync and logs a warning when a role lookup fails.",
+    "A leaderboard stat sent under more than one name in the same request is applied once.",
+    "Email addresses and Discord IDs in user search and bans are limited to API keys, staff, and the player's own account.",
+    "Looking up a user by Discord ID requires an API key or staff permission.",
+    "GET /api/admin/user-count returns the number of linked users.",
+    "License checks use the backup sooner while the license server is unreachable."
   ],
-  "removed": []
+  "removed": [
+    "RCON fields from server data in API responses."
+  ]
 }

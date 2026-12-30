@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 
 namespace MagicCore
 {
@@ -10,6 +11,7 @@ namespace MagicCore
         private static int _suppress;
         private static bool _polling;
         private static bool _fastPoll;
+        private static bool _lookupWarned;
 
         public static bool FastPoll => _fastPoll;
 
@@ -138,68 +140,148 @@ namespace MagicCore
             {
                 if (response.Status == 404 || response.Status == 403)
                 {
-                    SyncPlayerLegacy(player, steamId);
+                    SyncPlayerLegacy(player, steamId, response.Status);
                     return;
                 }
 
-                var groups = new List<string>();
-                if (response.Ok)
+                var payload = response.Ok ? response.Json<PlayerGroupsResponse>() : null;
+                var groups = payload?.Groups ?? payload?.OxideGroups;
+                if (groups == null)
                 {
-                    var payload = response.Json<PlayerGroupsResponse>();
-                    groups = payload?.Groups ?? payload?.OxideGroups ?? groups;
+                    KeepGroups(steamId, LookupFailure(response.Status));
+                    return;
                 }
 
-                ApplyDesiredGroups(player, groups);
+                ApplyLookedUpGroups(player, groups);
             });
         }
 
-        private static void SyncPlayerLegacy(BasePlayer player, string steamId)
+        private static void SyncPlayerLegacy(BasePlayer player, string steamId, int status)
         {
             ApiClient.Get("user/search/" + Uri.EscapeDataString(steamId), response =>
             {
-                var groups = new List<string>();
-                if (response.Ok)
+                var groups = response.Ok ? LegacyGroups(response.Token()) : null;
+                if (groups == null)
                 {
-                    var token = response.Token();
-                    var roles = token?["roles"];
-                    if (roles != null)
-                    {
-                        foreach (var role in roles)
-                        {
-                            foreach (var link in role["oxideGroups"] ?? new Newtonsoft.Json.Linq.JArray())
-                            {
-                                string group;
-                                string server = null;
-                                if (link.Type == Newtonsoft.Json.Linq.JTokenType.String)
-                                {
-                                    group = (string)link;
-                                }
-                                else
-                                {
-                                    group = (string)(link["groupName"] ?? link["group"] ?? link);
-                                    server = (string)link["serverId"];
-                                }
-                                if (string.IsNullOrWhiteSpace(group))
-                                {
-                                    continue;
-                                }
-
-                                if (!string.IsNullOrEmpty(server) &&
-                                    !string.IsNullOrEmpty(ModConfig.Current.ServerId) &&
-                                    !server.Equals(ModConfig.Current.ServerId, StringComparison.OrdinalIgnoreCase) &&
-                                    !server.Equals("global", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    continue;
-                                }
-
-                                groups.Add(group);
-                            }
-                        }
-                    }
+                    KeepGroups(steamId, LookupFailure(status) + ", fallback " + LookupFailure(response.Status));
+                    return;
                 }
 
-                ApplyDesiredGroups(player, groups);
+                ApplyLookedUpGroups(player, groups);
             });
+        }
+
+        private static List<string> LegacyGroups(JToken token)
+        {
+            var user = token as JObject;
+            var roles = user == null ? null : user["roles"] as JArray;
+            if (roles == null)
+            {
+                return null;
+            }
+
+            var serverId = ModConfig.Current.ServerId;
+            var groups = new List<string>();
+            try
+            {
+                foreach (var entry in roles)
+                {
+                    var role = entry as JObject;
+                    if (role == null)
+                    {
+                        return null;
+                    }
+
+                    var links = role["oxideGroups"];
+                    if (links == null || links.Type == JTokenType.Null)
+                    {
+                        continue;
+                    }
+
+                    if (links.Type != JTokenType.Array)
+                    {
+                        return null;
+                    }
+
+                    foreach (var link in links)
+                    {
+                        string group;
+                        string server = null;
+                        if (link.Type == JTokenType.String)
+                        {
+                            group = (string)link;
+                        }
+                        else
+                        {
+                            var pair = link as JObject;
+                            var name = pair == null ? null : pair["groupName"] ?? pair["group"];
+                            if (name == null)
+                            {
+                                return null;
+                            }
+
+                            group = (string)name;
+                            server = (string)pair["serverId"];
+                        }
+
+                        if (string.IsNullOrWhiteSpace(group))
+                        {
+                            continue;
+                        }
+
+                        if (!string.IsNullOrEmpty(server) &&
+                            !string.IsNullOrEmpty(serverId) &&
+                            !server.Equals(serverId, StringComparison.OrdinalIgnoreCase) &&
+                            !server.Equals("global", StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        groups.Add(group);
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+
+            return groups;
+        }
+
+        private static string LookupFailure(int status)
+        {
+            if (status == 0)
+            {
+                return "no response";
+            }
+
+            return status >= 200 && status < 300 ? "unreadable response" : "HTTP " + status;
+        }
+
+        // A failed lookup says nothing about the player's roles, so their groups stay as they are.
+        private static void KeepGroups(string steamId, string reason)
+        {
+            var message = "Role lookup failed for " + steamId + " (" + reason + "). Existing groups were left unchanged.";
+            if (_lookupWarned)
+            {
+                Log.DebugMsg(message);
+                return;
+            }
+
+            _lookupWarned = true;
+            Log.Warn(message + " Further failures are hidden until a lookup succeeds.");
+        }
+
+        private static void ApplyLookedUpGroups(BasePlayer player, List<string> groups)
+        {
+            if (_lookupWarned)
+            {
+                _lookupWarned = false;
+                Log.Info("Role lookup is working again.");
+            }
+
+            ApplyDesiredGroups(player, groups);
         }
 
         private static void ApplyDesiredGroups(BasePlayer player, List<string> groups)

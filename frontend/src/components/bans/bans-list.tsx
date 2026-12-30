@@ -29,6 +29,7 @@ interface Ban {
         name?: string | null
         email?: string | null
         image?: string | null
+        steamId?: string | null
     } | null
     admin?: {
         id?: string
@@ -238,7 +239,7 @@ export function BansList() {
                 ) : (
                     bans.map((ban) => {
                         const expired = isExpired(ban.expiresAt)
-                        const steamId = isSteamId(ban.userId) ? ban.userId : null
+                        const steamId = [ban.userId, ban.user?.steamId].find(isSteamId) ?? null
                         const avatar = ban.user?.image || ""
                         const name = playerName(ban)
                         return (
