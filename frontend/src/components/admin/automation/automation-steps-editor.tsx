@@ -13,6 +13,8 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { GameServerCommandField } from '@/components/game-server-command-field'
+import { MapSizesField, MonumentPicker, NoVotesField, WholeNumberInput } from '@/components/admin/automation/wipe-map-options'
+import { mapSizeRows, totalMaps } from '@/lib/wipe-map-options'
 import type { AutomationPowerSignal, AutomationStep } from '@/types/automation'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 
@@ -94,6 +96,7 @@ export function AutomationStepsEditor({
                     mapCount: 4,
                     savedConfigName: '',
                     mapSize: 3500,
+                    mapSizes: [{ size: 3500, count: 4 }],
                     wipeWeekday: 4,
                     wipeTime: '19:00',
                     voteOpensDaysBefore: 6,
@@ -325,27 +328,88 @@ export function AutomationStepsEditor({
                                             onChange={(e) => updateStep(index, { ...step, savedConfigName: e.target.value })}
                                         />
                                     </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Maps</Label>
-                                        <Input
-                                            type="number"
-                                            min={2}
-                                            max={8}
-                                            value={step.mapCount}
+                                    <div className="sm:col-span-2">
+                                        <MapSizesField
+                                            rows={mapSizeRows(step)}
                                             disabled={disabled}
-                                            onChange={(e) => updateStep(index, { ...step, mapCount: Number(e.target.value) || 4 })}
+                                            onChange={(mapSizes) =>
+                                                updateStep(index, {
+                                                    ...step,
+                                                    mapSizes,
+                                                    mapSize: mapSizes[0].size,
+                                                    mapCount: totalMaps(mapSizes),
+                                                })
+                                            }
                                         />
                                     </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Size</Label>
-                                        <Input
-                                            type="number"
-                                            min={1000}
-                                            max={6000}
-                                            value={step.mapSize}
+                                    <div className="space-y-2 sm:col-span-2">
+                                        <Label className="text-xs">Required monuments</Label>
+                                        <MonumentPicker
+                                            value={step.requiredMonuments ?? []}
                                             disabled={disabled}
-                                            onChange={(e) => updateStep(index, { ...step, mapSize: Number(e.target.value) || 3500 })}
+                                            onChange={(requiredMonuments) => updateStep(index, { ...step, requiredMonuments })}
                                         />
+                                        {(step.requiredMonuments?.length ?? 0) > 0 && (
+                                            <>
+                                                <div className="grid gap-2 sm:grid-cols-2">
+                                                    <div className="space-y-1">
+                                                        <Label htmlFor={`tries-${index}`} className="text-xs">Tries per map</Label>
+                                                        <WholeNumberInput
+                                                            id={`tries-${index}`}
+                                                            min={1}
+                                                            max={10}
+                                                            value={step.monumentTries ?? 5}
+                                                            disabled={disabled}
+                                                            onValueChange={(monumentTries) => updateStep(index, { ...step, monumentTries })}
+                                                        />
+                                                    </div>
+                                                    <div className="space-y-1">
+                                                        <Label htmlFor={`fallback-${index}`} className="text-xs">If no try has them all</Label>
+                                                        <Select
+                                                            value={step.monumentFallback ?? 'closest'}
+                                                            disabled={disabled}
+                                                            onValueChange={(v) =>
+                                                                updateStep(index, { ...step, monumentFallback: v as 'closest' | 'fail' })
+                                                            }
+                                                        >
+                                                            <SelectTrigger id={`fallback-${index}`}>
+                                                                <SelectValue />
+                                                            </SelectTrigger>
+                                                            <SelectContent className="z-[250]">
+                                                                <SelectItem value="closest">Use the closest map</SelectItem>
+                                                                <SelectItem value="fail">Stop without creating a vote</SelectItem>
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </div>
+                                                </div>
+                                                <p className="text-xs text-muted-foreground">
+                                                    A map missing any of these gets a new seed. Each try generates a full map and uses RustMaps quota, up to{' '}
+                                                    {totalMaps(mapSizeRows(step)) * (step.monumentTries ?? 5)} maps per wipe.
+                                                </p>
+                                            </>
+                                        )}
+                                    </div>
+                                    <div className="space-y-1 py-1 sm:col-span-2">
+                                        <div className="flex items-center gap-2">
+                                            <Switch
+                                                id={`staging-${index}`}
+                                                checked={Boolean(step.stagingOnForceWipe)}
+                                                disabled={disabled}
+                                                onCheckedChange={(stagingOnForceWipe) => updateStep(index, { ...step, stagingOnForceWipe })}
+                                            />
+                                            <Label htmlFor={`staging-${index}`} className="text-sm font-normal">
+                                                Use staging maps for the monthly force wipe (first Thursday)
+                                            </Label>
+                                        </div>
+                                        {step.stagingOnForceWipe && (
+                                            <p className="text-xs text-muted-foreground">
+                                                {step.wipeWeekday !== 4 && 'The wipe day has to be Thursday (4) for this to apply. '}
+                                                RustMaps opens staging generation a few days before the wipe. Until then this step tries again every day, and the vote opens once the maps are ready.{' '}
+                                                <a href="https://rustmaps.com/schedule" target="_blank" rel="noreferrer" className="underline">
+                                                    RustMaps schedule
+                                                </a>
+                                            </p>
+                                        )}
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Wipe day (0 Sun – 6 Sat)</Label>
@@ -417,14 +481,28 @@ export function AutomationStepsEditor({
                                             }
                                         />
                                     </div>
+                                    <div className="sm:col-span-2">
+                                        <NoVotesField
+                                            id={`no-votes-${index}`}
+                                            value={step}
+                                            disabled={disabled}
+                                            onChange={(choice) => updateStep(index, { ...step, ...choice })}
+                                        />
+                                    </div>
                                 </div>
                             )}
 
                             {step.type === 'apply_map_winner' && (
                                 <div className="space-y-3">
                                     <p className="text-xs text-muted-foreground">
-                                        Sets the panel startup variables from the winning map. A custom map sets MAP_URL and clears seed and size. A procedural map sets seed and size and clears MAP_URL. If nobody voted, a random option is applied. A tie picks one of the tied options at random.
+                                        Sets the panel startup variables from the winning map. A custom map sets MAP_URL and clears seed and size. A procedural map sets seed and size and clears MAP_URL. A tie picks one of the tied options at random.
                                     </p>
+                                    <NoVotesField
+                                        id={`no-votes-${index}`}
+                                        value={step}
+                                        disabled={disabled}
+                                        onChange={(choice) => updateStep(index, { ...step, ...choice })}
+                                    />
                                     <div className="flex items-center gap-2">
                                         <Switch
                                             id={`restart-${index}`}

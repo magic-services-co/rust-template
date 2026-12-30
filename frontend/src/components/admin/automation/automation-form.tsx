@@ -23,6 +23,7 @@ import {
     updateAutomation,
 } from '@/lib/automation'
 import { cn } from '@/lib/utils'
+import { wipeMapOptionsError } from '@/lib/wipe-map-options'
 import type {
     AutomationStep,
     AutomationTriggerType,
@@ -100,6 +101,8 @@ export function AutomationForm({ automation }: { automation: ServerAutomation | 
             if (!payload.name) throw new Error('Name is required')
             if (!payload.serverId) throw new Error('Server is required')
             if (payload.steps.length === 0) throw new Error('Add at least one step')
+            const optionsError = wipeMapOptionsError(payload.steps)
+            if (optionsError) throw new Error(optionsError)
             if (triggerType !== 'schedule' && !mapVoteId) {
                 throw new Error('Select a map vote for this trigger')
             }

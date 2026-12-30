@@ -25,6 +25,10 @@ export function AutomationList() {
         mutationFn: runAutomationNow,
         onSuccess: (automation) => {
             queryClient.invalidateQueries({ queryKey: ['automations'] })
+            if (automation.lastRunStatus === 'waiting') {
+                toast.info(automation.lastRunNote || 'Schedule is waiting and will try again later')
+                return
+            }
             toast.success(automation.lastRunNote || 'Schedule ran successfully')
         },
         onError: (e: Error) => toast.error(e.message),
@@ -47,6 +51,7 @@ export function AutomationList() {
                 enabled,
                 triggerType: automation.triggerType,
                 triggerAt: automation.triggerAt ?? null,
+                repeats: automation.repeats ?? null,
                 mapVoteId: automation.mapVoteId ?? null,
                 steps: automation.steps ?? [],
             }),

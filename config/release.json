@@ -1,30 +1,19 @@
 {
-  "version": "2.3.67",
-  "releasedAt": "2026-12-19",
+  "version": "2.3.68",
+  "releasedAt": "2026-12-30",
   "notes": [
-    "Home page server cards show a live next-wipe countdown, a Connect to server button, and the real last wipe date. Open map votes can appear on the home page with map images and current counts.",
-    "Website tickets post to the Discord Ticket Hook again. Player Report evidence must be an http or https link, and Ticket Settings keeps field order and keys after Save.",
-    "Wipe automations can apply a winning map from RustMaps preview URLs. Run now finishes in the background so the request no longer times out.",
-    "The home page HTML is smaller because CSS is a cached file and the hero image is WebP. Ticket pages, admin breadcrumbs, and the user profile fit without sitting under the nav or sliding sideways on a phone."
+    "Prepare weekly wipe can mix several map sizes in one vote and require monuments such as Launch Site or Excavator.",
+    "Monthly force wipes can use RustMaps staging maps. The prep tries again daily until RustMaps opens staging, then opens the vote.",
+    "When nobody votes, the wipe can use the map with the most monuments, optionally of a preferred size."
   ],
   "added": [
-    "Live next-wipe countdown on home page server cards, with an admin toggle.",
-    "Home page map vote previews with images and vote counts, with admin toggles.",
-    "Connect to server on each server card.",
-    "Discord Ticket Hook posts when a website ticket is created, and when a Discord ticket gets a reply.",
-    "Link (http/https) ticket field type."
+    "List of map sizes and counts on Prepare weekly wipe.",
+    "Required monuments on Prepare weekly wipe, with a set number of tries per map.",
+    "Staging maps switch for the monthly force wipe, with daily retries and a Waiting status.",
+    "Most monuments option with a preferred size for votes that get no votes."
   ],
   "changed": [
-    "Last wipe uses the latest of BattleMetrics last wipe, the current save time, and the site's recorded wipe.",
-    "Map winner apply reads map IDs from RustMaps preview image URLs.",
-    "Run now starts the automation in the background and shows Running until it finishes.",
-    "Ticket Settings save keeps field order, keys, and IDs.",
-    "Player Report evidence link only accepts http or https URLs.",
-    "Select Players grid shows player names and avatars, limited to 7 rows.",
-    "CSS is served as cached files instead of inlined into every page.",
-    "Default hero image is WebP.",
-    "Ticket page header sits below the nav, and the OPEN badge is fully visible.",
-    "Admin breadcrumb and user profile fit on a phone."
+    "Turning a schedule off or on from the list keeps its weekly repeat."
   ],
   "removed": []
 }

@@ -40,7 +40,8 @@ export function ScheduleRow({
     onToggle: (enabled: boolean) => void
 }) {
     const router = useRouter()
-    const when = triggerAt(automation)
+    const retryAt = automation.retryAt ? new Date(automation.retryAt) : null
+    const when = retryAt ?? triggerAt(automation)
     const taskCount = (automation.steps ?? []).filter((step) => step.type !== 'delay').length
     const lastRun = automation.lastRunAt ? new Date(automation.lastRunAt) : null
     const openEditor = () => router.push(`/admin/automation/${automation.id}`)
@@ -79,6 +80,9 @@ export function ScheduleRow({
                         {automation.lastRunStatus === 'failed' && (
                             <p className="text-xs text-destructive">Failed</p>
                         )}
+                        {automation.lastRunStatus === 'waiting' && (
+                            <p className="text-xs text-amber-600 dark:text-amber-500">Waiting</p>
+                        )}
                         {automation.lastRunStatus === 'running' && (
                             <p className="text-xs text-muted-foreground">Running</p>
                         )}
@@ -92,7 +96,7 @@ export function ScheduleRow({
                                     : format(when, 'PPp')
                                 : 'Not set'}
                         </p>
-                        <p className="text-xs text-muted-foreground">{triggerLabels[automation.triggerType]}</p>
+                        <p className="text-xs text-muted-foreground">{retryAt ? 'Retry for staging maps' : triggerLabels[automation.triggerType]}</p>
                     </div>
                 </div>
                 <div
