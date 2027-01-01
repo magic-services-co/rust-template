@@ -521,11 +521,20 @@ export class Api {
             method: 'GET',
             headers: new Headers({ 'x-api-key': config.API_KEY }),
         });
-        const res = await fetch(request);
-        if (!res.ok) {
+        let votes: MapVotes[] = [];
+        try {
+            const res = await fetch(request);
+            if (!res.ok) {
+                return false;
+            }
+            votes = await res.json();
+        } catch (error) {
+            console.error(`[${new Date().toISOString()}] Error fetching map votes:`, error);
             return false;
         }
-        const votes: MapVotes[] = await res.json();
+        if (!Array.isArray(votes)) {
+            return false;
+        }
         const jsonChannels: { guild: string, channel: string }[] = config.MAP_VOTES_CHANNELS;
         const channels: GuildBasedChannel[] = [];
         

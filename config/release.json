@@ -1,27 +1,13 @@
 {
-  "version": "2.3.69",
-  "releasedAt": "2026-12-30",
+  "version": "2.3.70",
+  "releasedAt": "2026-12-31",
   "notes": [
-    "MagicCore 2.1.10 (Harmony) and 1.0.2 (Oxide) keep players' in-game groups when the website cannot return their roles.",
-    "Leaderboard stats sent by MagicCore are counted once. Stats recorded before this update are unchanged.",
-    "Public API responses no longer include RCON details, or players' email addresses and Discord IDs.",
-    "The linking bot's {USERS_AMOUNT} counts only users with both Steam and Discord linked.",
-    "Prepare weekly wipe can mix several map sizes, require monuments, and use RustMaps staging maps for force wipes. When nobody votes, the map with the most monuments can win."
+    "The linking bot applies Discord role updates on the configured interval, even when the site has many past map votes."
   ],
-  "added": [
-    "Steam ID on the public bans list.",
-    "List of map sizes and counts, required monuments, and a force wipe staging switch on Prepare weekly wipe.",
-    "Most monuments option with a preferred size for votes that get no votes."
-  ],
+  "added": [],
   "changed": [
-    "MagicCore skips the group sync and logs a warning when a role lookup fails.",
-    "A leaderboard stat sent under more than one name in the same request is applied once.",
-    "Email addresses and Discord IDs in user search and bans are limited to API keys, staff, and the player's own account.",
-    "Looking up a user by Discord ID requires an API key or staff permission.",
-    "GET /api/admin/user-count returns the number of linked users.",
-    "License checks use the backup sooner while the license server is unreachable."
+    "Role updates and the bot status text no longer wait for map-vote posting to finish.",
+    "The bot map-vote feed returns only votes that changed or ended since the last check, so ended votes are not posted again every round."
   ],
-  "removed": [
-    "RCON fields from server data in API responses."
-  ]
+  "removed": []
 }

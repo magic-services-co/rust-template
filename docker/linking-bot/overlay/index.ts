@@ -8,6 +8,9 @@ import Conf from 'conf';
 const schema = {
     lastFetch: {
         type: 'string'
+    },
+    lastMapsFetch: {
+        type: 'string'
     }
 };
 
@@ -110,15 +113,21 @@ async function start() {
             console.log(`[${new Date().toISOString()}] Bot was offline for ${minutesOffline.toFixed(1)} minutes (${hoursOffline.toFixed(2)} hours) - update loop starting now, full role sync running in the background`);
         }
 
-        const runUpdateLoop = async () => {
+        let roleLoopRunning = false;
+        let mapsLoopRunning = false;
+
+        const runRoleLoop = async () => {
+            if (roleLoopRunning) {
+                return;
+            }
+            roleLoopRunning = true;
             try {
                 const storedCursor = storage.get('lastFetch') as string | undefined;
                 const cursor = storedCursor || new Date(Date.now() - 60000).toISOString();
                 const nextCursor = new Date().toISOString();
 
-                const mapsOk = await Api.fetchAndPostMaps(client, cursor, !storedCursor);
                 const logsOk = await Api.fetchAndApplyUpdates(client, cursor);
-                if (mapsOk && logsOk) {
+                if (logsOk) {
                     storage.set('lastFetch', nextCursor);
                 }
 
@@ -157,13 +166,37 @@ async function start() {
                     activities: [{type: activityType, name: statusText}]
                 });
             } catch (error) {
-                console.error(`[${new Date().toISOString()}] Update loop failed`, error);
+                console.error(`[${new Date().toISOString()}] Role update loop failed`, error);
+            } finally {
+                roleLoopRunning = false;
             }
         };
 
-        void runUpdateLoop();
+        const runMapsLoop = async () => {
+            if (mapsLoopRunning) {
+                return;
+            }
+            mapsLoopRunning = true;
+            try {
+                const storedCursor = storage.get('lastMapsFetch') as string | undefined;
+                const cursor = storedCursor || new Date(Date.now() - 60000).toISOString();
+                const nextCursor = new Date().toISOString();
+                const mapsOk = await Api.fetchAndPostMaps(client, cursor, !storedCursor);
+                if (mapsOk) {
+                    storage.set('lastMapsFetch', nextCursor);
+                }
+            } catch (error) {
+                console.error(`[${new Date().toISOString()}] Map vote loop failed`, error);
+            } finally {
+                mapsLoopRunning = false;
+            }
+        };
+
+        void runRoleLoop();
+        void runMapsLoop();
         setInterval(() => {
-            void runUpdateLoop();
+            void runRoleLoop();
+            void runMapsLoop();
         }, config["UPDATE_CHECK_FREQUENCY (MINUTES)"] * 60_000);
 
         void Api.fetchAndAssignUserRoles(client)
